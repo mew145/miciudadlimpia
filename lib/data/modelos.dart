@@ -77,10 +77,12 @@ class PuntoReciclaje {
     final ubic = m['ubicacion'];
     final lat = (m['lat'] ?? (ubic is Map ? ubic['latitude'] : null)) as num;
     final lng = (m['lng'] ?? (ubic is Map ? ubic['longitude'] : null)) as num;
-    final actualizado = m['actualizadoEn'];
+    final actualizado = m['actualizadoEn'] ?? m['actualizadoOrigen'];
     return PuntoReciclaje(
       id: id,
-      nombre: (m['nombre'] as String?)?.trim().isNotEmpty == true ? (m['nombre'] as String).trim() : 'Punto de reciclaje',
+      nombre: (m['nombre'] as String?)?.trim().isNotEmpty == true
+          ? (m['nombre'] as String).trim()
+          : 'Punto de reciclaje',
       categoria: CategoriaPunto.desdeClave(m['categoria'] as String?),
       ubicacion: LatLng(lat.toDouble(), lng.toDouble()),
       tipos: ((m['tiposResiduo'] as List?) ?? const []).map((t) => TipoResiduo.desdeClave(t as String)).toSet(),
@@ -104,24 +106,24 @@ class PuntoReciclaje {
   /// Mapa plano (lat/lng sueltos); el repositorio de Firestore lo convierte
   /// a GeoPoint y agrega las marcas de tiempo del servidor.
   Map<String, dynamic> aMapa() => {
-        'nombre': nombre,
-        'nombreBusqueda': normalizarBusqueda(nombre),
-        'categoria': categoria.clave,
-        'lat': ubicacion.latitude,
-        'lng': ubicacion.longitude,
-        'tiposResiduo': tipos.map((t) => t.name).toList(),
-        'direccion': direccion,
-        'horario': horario.map((f) => f.aMapa()).toList(),
-        'horarioTexto': horarioTexto,
-        'materialesVerificados': materialesVerificados,
-        'zona': zona,
-        'macrodistrito': macrodistrito,
-        'telefono': telefono,
-        'fuente': fuente.name,
-        'estado': estado.name,
-        'motivoRechazo': motivoRechazo,
-        'creadoPor': creadoPor,
-      };
+    'nombre': nombre,
+    'nombreBusqueda': normalizarBusqueda(nombre),
+    'categoria': categoria.clave,
+    'lat': ubicacion.latitude,
+    'lng': ubicacion.longitude,
+    'tiposResiduo': tipos.map((t) => t.name).toList(),
+    'direccion': direccion,
+    'horario': horario.map((f) => f.aMapa()).toList(),
+    'horarioTexto': horarioTexto,
+    'materialesVerificados': materialesVerificados,
+    'zona': zona,
+    'macrodistrito': macrodistrito,
+    'telefono': telefono,
+    'fuente': fuente.name,
+    'estado': estado.name,
+    'motivoRechazo': motivoRechazo,
+    'creadoPor': creadoPor,
+  };
 }
 
 class Contenedor {
@@ -132,11 +134,11 @@ class Contenedor {
   final String? macrodistrito;
 
   factory Contenedor.desdeMapa(Map<String, dynamic> m) => Contenedor(
-        ubicacion: LatLng((m['lat'] as num).toDouble(), (m['lng'] as num).toDouble()),
-        capacidad: m['capacidad'] as String?,
-        zona: m['zona']?.toString(),
-        macrodistrito: m['macrodistrito']?.toString(),
-      );
+    ubicacion: LatLng((m['lat'] as num).toDouble(), (m['lng'] as num).toDouble()),
+    capacidad: m['capacidad'] as String?,
+    zona: m['zona']?.toString(),
+    macrodistrito: m['macrodistrito']?.toString(),
+  );
 }
 
 enum Turno {
@@ -149,11 +151,11 @@ enum Turno {
   final String nombre;
 
   static Turno desdeClave(String? clave) => switch (clave) {
-        'manana' => Turno.manana,
-        'tarde' => Turno.tarde,
-        'noche' => Turno.noche,
-        _ => Turno.sinDato,
-      };
+    'manana' => Turno.manana,
+    'tarde' => Turno.tarde,
+    'noche' => Turno.noche,
+    _ => Turno.sinDato,
+  };
 }
 
 class Ruta {
@@ -174,17 +176,17 @@ class Ruta {
   final List<List<LatLng>> lineas;
 
   factory Ruta.desdeMapa(Map<String, dynamic> m) => Ruta(
-        codigo: m['codigo'] as String?,
-        nombre: m['nombre'] as String?,
-        servicio: m['servicio'] as String? ?? '',
-        turno: Turno.desdeClave(m['turno'] as String?),
-        empresa: m['empresa'] as String?,
-        lineas: ((m['lineas'] as List?) ?? const [])
-            .map((l) => (l as List)
-                .map((p) => LatLng(((p as List)[0] as num).toDouble(), (p[1] as num).toDouble()))
-                .toList())
-            .toList(),
-      );
+    codigo: m['codigo'] as String?,
+    nombre: m['nombre'] as String?,
+    servicio: m['servicio'] as String? ?? '',
+    turno: Turno.desdeClave(m['turno'] as String?),
+    empresa: m['empresa'] as String?,
+    lineas: ((m['lineas'] as List?) ?? const [])
+        .map(
+          (l) => (l as List).map((p) => LatLng(((p as List)[0] as num).toDouble(), (p[1] as num).toDouble())).toList(),
+        )
+        .toList(),
+  );
 
   /// "Sopocachi Bajo, San Jorge y Centro"; sin nombre, el servicio legible.
   String get titulo {
@@ -222,10 +224,10 @@ class Zona {
   final LatLng ubicacion;
 
   factory Zona.desdeMapa(Map<String, dynamic> m) => Zona(
-        nombre: m['zona'] as String,
-        macrodistrito: m['macrodistrito'] as String?,
-        ubicacion: LatLng((m['lat'] as num).toDouble(), (m['lng'] as num).toDouble()),
-      );
+    nombre: m['zona'] as String,
+    macrodistrito: m['macrodistrito'] as String?,
+    ubicacion: LatLng((m['lat'] as num).toDouble(), (m['lng'] as num).toDouble()),
+  );
 }
 
 const _minusculas = {'de', 'del', 'la', 'las', 'los', 'el', 'y', 'e'};
@@ -233,8 +235,7 @@ const _minusculas = {'de', 'del', 'la', 'las', 'los', 'el', 'y', 'e'};
 String _tipoTitulo(String texto) {
   final palabras = texto.toLowerCase().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
   return [
-    for (final (i, p) in palabras.indexed)
-      i > 0 && _minusculas.contains(p) ? p : p[0].toUpperCase() + p.substring(1),
+    for (final (i, p) in palabras.indexed) i > 0 && _minusculas.contains(p) ? p : p[0].toUpperCase() + p.substring(1),
   ].join(' ');
 }
 

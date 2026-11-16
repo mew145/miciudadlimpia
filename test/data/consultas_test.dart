@@ -5,12 +5,12 @@ import 'package:mi_ciudad_limpia/data/consultas.dart';
 import 'package:mi_ciudad_limpia/data/modelos.dart';
 
 PuntoReciclaje punto(String id, double lat, double lng, Set<TipoResiduo> tipos, {String? nombre}) => PuntoReciclaje(
-      id: id,
-      nombre: nombre ?? id,
-      categoria: CategoriaPunto.islaVerde,
-      ubicacion: LatLng(lat, lng),
-      tipos: tipos,
-    );
+  id: id,
+  nombre: nombre ?? id,
+  categoria: CategoriaPunto.islaVerde,
+  ubicacion: LatLng(lat, lng),
+  tipos: tipos,
+);
 
 void main() {
   const origen = LatLng(-16.5, -68.13);
@@ -36,13 +36,13 @@ void main() {
 
   group('rutasCercanas', () {
     Ruta ruta(String? codigo, double lat) => Ruta(
-          codigo: codigo,
-          servicio: 'RECOLECCION CARGA LATERAL NOCTURNA',
-          turno: Turno.noche,
-          lineas: [
-            [LatLng(lat, -68.14), LatLng(lat, -68.12)],
-          ],
-        );
+      codigo: codigo,
+      servicio: 'RECOLECCION CARGA LATERAL NOCTURNA',
+      turno: Turno.noche,
+      lineas: [
+        [LatLng(lat, -68.14), LatLng(lat, -68.12)],
+      ],
+    );
 
     test('devuelve las rutas dentro del radio, la más cercana primero', () {
       final r = rutasCercanas([ruta('A', -16.5015), ruta('B', -16.5005), ruta('C', -16.52)], origen, radioMetros: 200);
@@ -69,8 +69,10 @@ void main() {
     });
 
     test('los que empiezan con el texto van primero', () {
-      expect(buscar('san', zonas, [punto('x', 0, 0, {}, nombre: 'Isla verde Plaza San Pedro')]).map((r) => r.titulo),
-          ['San Jorge', 'Isla verde Plaza San Pedro']);
+      expect(buscar('san', zonas, [punto('x', 0, 0, {}, nombre: 'Isla verde Plaza San Pedro')]).map((r) => r.titulo), [
+        'San Jorge',
+        'Isla verde Plaza San Pedro',
+      ]);
     });
   });
 }

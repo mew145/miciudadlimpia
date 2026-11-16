@@ -8,7 +8,8 @@ const _radioTierra = 6371000.0;
 double distanciaMetros(LatLng a, LatLng b) {
   final dLat = _rad(b.latitude - a.latitude);
   final dLng = _rad(b.longitude - a.longitude);
-  final h = math.pow(math.sin(dLat / 2), 2) +
+  final h =
+      math.pow(math.sin(dLat / 2), 2) +
       math.cos(_rad(a.latitude)) * math.cos(_rad(b.latitude)) * math.pow(math.sin(dLng / 2), 2);
   return 2 * _radioTierra * math.asin(math.sqrt(h));
 }
@@ -21,10 +22,8 @@ double distanciaALineaMetros(LatLng p, List<LatLng> linea) {
   if (linea.isEmpty) return double.infinity;
   if (linea.length == 1) return distanciaMetros(p, linea.first);
   final cosLat = math.cos(_rad(p.latitude));
-  (double, double) plano(LatLng q) => (
-        _rad(q.longitude - p.longitude) * cosLat * _radioTierra,
-        _rad(q.latitude - p.latitude) * _radioTierra,
-      );
+  (double, double) plano(LatLng q) =>
+      (_rad(q.longitude - p.longitude) * cosLat * _radioTierra, _rad(q.latitude - p.latitude) * _radioTierra);
   var minima = double.infinity;
   var (ax, ay) = plano(linea.first);
   for (var i = 1; i < linea.length; i++) {

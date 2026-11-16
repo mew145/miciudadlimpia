@@ -36,8 +36,7 @@ enum FiltroResiduo {
   final String nombre;
   final Set<TipoResiduo> tipos;
 
-  bool acepta(Set<TipoResiduo> delPunto) =>
-      this == FiltroResiduo.todo || tipos.any(delPunto.contains);
+  bool acepta(Set<TipoResiduo> delPunto) => this == FiltroResiduo.todo || tipos.any(delPunto.contains);
 
   /// Tipo que representa visualmente al filtro (ícono y color).
   TipoResiduo? get representante => tipos.isEmpty ? null : tipos.first;

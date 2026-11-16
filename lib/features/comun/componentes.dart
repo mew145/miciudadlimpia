@@ -1,0 +1,254 @@
+import 'package:flutter/material.dart';
+
+import '../../core/iconos.dart';
+
+import '../../core/residuos.dart';
+import '../../core/tema/colores.dart';
+import '../../data/modelos.dart';
+
+/// Círculo de color con el ícono del residuo.
+class IconoResiduo extends StatelessWidget {
+  const IconoResiduo(this.tipo, {super.key, this.tamano = 24, this.borde});
+  final TipoResiduo tipo;
+  final double tamano;
+  final Color? borde;
+
+  @override
+  Widget build(BuildContext context) {
+    final v = VisualResiduo.de(tipo);
+    return Container(
+      width: tamano,
+      height: tamano,
+      decoration: BoxDecoration(
+        color: v.color,
+        shape: BoxShape.circle,
+        border: borde == null ? null : Border.all(color: borde!, width: 2),
+      ),
+      alignment: Alignment.center,
+      child: Icon(v.icono, size: tamano * 0.55, color: v.tinta),
+    );
+  }
+}
+
+/// Íconos de residuo encimados, como en los marcadores del mapa.
+class PilaResiduos extends StatelessWidget {
+  const PilaResiduos(this.tipos, {super.key, this.tamano = 24});
+  final List<TipoResiduo> tipos;
+  final double tamano;
+
+  @override
+  Widget build(BuildContext context) {
+    final fondo = context.colores.superficie;
+    final paso = tamano * 0.62;
+    return SizedBox(
+      width: tamano + paso * (tipos.length - 1).clamp(0, 99),
+      height: tamano,
+      child: Stack(
+        children: [
+          for (final (i, t) in tipos.indexed)
+            Positioned(
+              left: i * paso,
+              child: IconoResiduo(t, tamano: tamano, borde: fondo),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Marcador de un punto de reciclaje según su categoría.
+class MarcadorPunto extends StatelessWidget {
+  const MarcadorPunto({super.key, required this.punto, this.conEtiqueta = true, this.seleccionado = false});
+  final PuntoReciclaje punto;
+  final bool conEtiqueta;
+  final bool seleccionado;
+
+  static const alto = 62.0;
+  static const ancho = 150.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colores;
+    final sombra = [BoxShadow(color: c.sombra, blurRadius: 10, offset: const Offset(0, 3))];
+    final Widget figura;
+    if (punto.categoria == CategoriaPunto.puntoVerde) {
+      figura = Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: c.primario,
+          borderRadius: BorderRadius.circular(13),
+          border: Border.all(color: c.superficie, width: 3),
+          boxShadow: sombra,
+        ),
+        child: Icon(IconosFill.recycle, size: 22, color: c.sobrePrimario),
+      );
+    } else {
+      final esIsla = punto.categoria == CategoriaPunto.islaVerde;
+      figura = Container(
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(
+          color: c.superficie,
+          borderRadius: BorderRadius.circular(99),
+          border: Border.all(color: esIsla ? c.primario : c.linea, width: esIsla ? 2 : 1),
+          boxShadow: sombra,
+        ),
+        child: PilaResiduos(residuosVisibles(punto.tipos), tamano: 22),
+      );
+    }
+    final etiqueta = switch (punto.categoria) {
+      CategoriaPunto.puntoVerde => punto.nombre,
+      CategoriaPunto.islaVerde => 'Isla verde',
+      _ => null,
+    };
+    return SizedBox(
+      width: ancho,
+      height: alto,
+      child: Column(
+        children: [
+          const SizedBox(height: 11),
+          AnimatedScale(
+            scale: seleccionado ? 1.15 : 1,
+            duration: const Duration(milliseconds: 180),
+            child: SizedBox(height: 40, child: Center(child: figura)),
+          ),
+          if (conEtiqueta && etiqueta != null)
+            Text(
+              etiqueta,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: c.texto,
+                shadows: [for (var i = 0; i < 4; i++) Shadow(color: c.fondo, blurRadius: 3)],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Contenedor de basura común (no reciclable).
+class MarcadorBasura extends StatelessWidget {
+  const MarcadorBasura({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colores;
+    return Container(
+      decoration: BoxDecoration(
+        color: c.pizarra,
+        shape: BoxShape.circle,
+        border: Border.all(color: c.superficie, width: 2),
+      ),
+      child: Icon(IconosFill.trash, size: 10, color: c.sobrePizarra),
+    );
+  }
+}
+
+/// Grupo de contenedores de basura común con el número.
+class GrupoBasura extends StatelessWidget {
+  const GrupoBasura(this.cantidad, {super.key});
+  final int cantidad;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colores;
+    return Semantics(
+      label: '$cantidad contenedores de basura común',
+      child: Container(
+        padding: const EdgeInsets.only(left: 7, right: 9),
+        decoration: BoxDecoration(
+          color: c.pizarra,
+          borderRadius: BorderRadius.circular(99),
+          border: Border.all(color: c.superficie, width: 2.5),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(IconosFill.trash, size: 13, color: c.sobrePizarra),
+            const SizedBox(width: 4),
+            Text(
+              '$cantidad',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: c.sobrePizarra,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Botón cuadrado flotante sobre el mapa.
+class BotonFlotante extends StatelessWidget {
+  const BotonFlotante({super.key, required this.icono, required this.etiqueta, required this.alPresionar, this.color});
+  final IconData icono;
+  final String etiqueta;
+  final VoidCallback alPresionar;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colores;
+    return Tooltip(
+      message: etiqueta,
+      child: Material(
+        color: c.superficie,
+        elevation: 0,
+        shadowColor: Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: alPresionar,
+          child: Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              boxShadow: [BoxShadow(color: c.sombra, blurRadius: 20, offset: const Offset(0, 6))],
+            ),
+            child: Semantics(
+              button: true,
+              label: etiqueta,
+              child: Icon(icono, size: 24, color: color ?? c.texto),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Ícono de la categoría para listas (mismo lenguaje que el marcador).
+class IconoCategoria extends StatelessWidget {
+  const IconoCategoria(this.punto, {super.key});
+  final PuntoReciclaje punto;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colores;
+    final esPv = punto.categoria == CategoriaPunto.puntoVerde;
+    final esIsla = punto.categoria == CategoriaPunto.islaVerde;
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        color: esPv ? c.primario : (esIsla ? c.tinte : c.superficie),
+        borderRadius: BorderRadius.circular(12),
+        border: esPv ? null : Border.all(color: esIsla ? c.primario : c.linea, width: esIsla ? 2 : 1.5),
+      ),
+      child: Icon(
+        IconosFill.recycle,
+        size: 22,
+        color: esPv ? c.sobrePrimario : (esIsla ? c.primarioTexto : c.textoSuave),
+      ),
+    );
+  }
+}

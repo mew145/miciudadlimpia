@@ -14,7 +14,11 @@ void main() {
         'lng': -68.12601,
         'tiposResiduo': ['plastico', 'carton', 'electronico'],
         'horario': [
-          {'dias': [1, 2, 3, 4, 5], 'abre': '08:00', 'cierra': '12:00'},
+          {
+            'dias': [1, 2, 3, 4, 5],
+            'abre': '08:00',
+            'cierra': '12:00',
+          },
         ],
         'materialesVerificados': true,
       });
@@ -38,8 +42,13 @@ void main() {
 
     test('aMapa y desdeMapa son inversas', () {
       final p = PuntoReciclaje.desdeMapa('a', {
-        'nombre': 'Isla verde Plaza Sucre', 'categoria': 'isla_verde', 'lat': -16.5, 'lng': -68.1,
-        'tiposResiduo': ['vidrio'], 'fuente': 'gamlp', 'estado': 'aprobado',
+        'nombre': 'Isla verde Plaza Sucre',
+        'categoria': 'isla_verde',
+        'lat': -16.5,
+        'lng': -68.1,
+        'tiposResiduo': ['vidrio'],
+        'fuente': 'gamlp',
+        'estado': 'aprobado',
       });
       final otra = PuntoReciclaje.desdeMapa('a', p.aMapa());
       expect(otra.nombre, p.nombre);
@@ -52,9 +61,17 @@ void main() {
   group('Ruta', () {
     test('título legible con nombre de ruta', () {
       final r = Ruta.desdeMapa({
-        'codigo': 'RLD-13-06', 'nombre': 'SOPOCACHI BAJO - SAN JORGE - CENTRO',
-        'servicio': 'RECOLECCION CARGA LATERAL NOCTURNA', 'turno': 'noche', 'empresa': 'LA PAZ LIMIPIA S.A.',
-        'lineas': [[[-16.5, -68.1], [-16.51, -68.11]]],
+        'codigo': 'RLD-13-06',
+        'nombre': 'SOPOCACHI BAJO - SAN JORGE - CENTRO',
+        'servicio': 'RECOLECCION CARGA LATERAL NOCTURNA',
+        'turno': 'noche',
+        'empresa': 'LA PAZ LIMIPIA S.A.',
+        'lineas': [
+          [
+            [-16.5, -68.1],
+            [-16.51, -68.11],
+          ],
+        ],
       });
       expect(r.titulo, 'Sopocachi Bajo, San Jorge y Centro');
       expect(r.servicioLegible, 'Recolección con carga lateral, nocturna');
@@ -64,8 +81,12 @@ void main() {
 
     test('sin nombre usa el servicio como título', () {
       final r = Ruta.desdeMapa({
-        'codigo': null, 'nombre': null, 'servicio': 'RECOLECCION CARGA TRASERA LADERA OESTE',
-        'turno': 'manana', 'empresa': 'La Paz Limpia (LPL)', 'lineas': [],
+        'codigo': null,
+        'nombre': null,
+        'servicio': 'RECOLECCION CARGA TRASERA LADERA OESTE',
+        'turno': 'manana',
+        'empresa': 'La Paz Limpia (LPL)',
+        'lineas': [],
       });
       expect(r.titulo, 'Recolección con carga trasera, Ladera Oeste');
     });

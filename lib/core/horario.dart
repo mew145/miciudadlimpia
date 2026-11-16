@@ -15,10 +15,10 @@ class FranjaHorario {
   int get cierraMin => _minutos(cierra);
 
   factory FranjaHorario.desdeMapa(Map<String, dynamic> m) => FranjaHorario(
-        dias: (m['dias'] as List).map((d) => (d as num).toInt()).toList(),
-        abre: m['abre'] as String,
-        cierra: m['cierra'] as String,
-      );
+    dias: (m['dias'] as List).map((d) => (d as num).toInt()).toList(),
+    abre: m['abre'] as String,
+    cierra: m['cierra'] as String,
+  );
 
   Map<String, dynamic> aMapa() => {'dias': dias, 'abre': abre, 'cierra': cierra};
 }
@@ -106,8 +106,8 @@ List<String> resumenHorario(List<FranjaHorario> franjas, {bool hora24 = true}) {
       final dias = inicio == fin
           ? _nombreDia[inicio]!
           : fin - inicio == 1
-              ? '${_nombreDia[inicio]} y ${_nombreDia[fin]!.toLowerCase()}'
-              : '${_nombreDia[inicio]} a ${_nombreDia[fin]!.toLowerCase()}';
+          ? '${_nombreDia[inicio]} y ${_nombreDia[fin]!.toLowerCase()}'
+          : '${_nombreDia[inicio]} a ${_nombreDia[fin]!.toLowerCase()}';
       lineas.add('$dias: ${firma(inicio)}');
       inicio = dia;
     }
@@ -123,6 +123,4 @@ int _minutos(String hhmm) {
   return int.parse(partes[0]) * 60 + int.parse(partes[1]);
 }
 
-const _nombreDia = {
-  1: 'Lunes', 2: 'Martes', 3: 'Miércoles', 4: 'Jueves', 5: 'Viernes', 6: 'Sábado', 7: 'Domingo',
-};
+const _nombreDia = {1: 'Lunes', 2: 'Martes', 3: 'Miércoles', 4: 'Jueves', 5: 'Viernes', 6: 'Sábado', 7: 'Domingo'};

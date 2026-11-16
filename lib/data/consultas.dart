@@ -26,8 +26,7 @@ List<PuntoCercano> puntosCercanos(
   return [
     for (final p in puntos)
       if (filtro.acepta(p.tipos)) PuntoCercano(p, distanciaMetros(origen, p.ubicacion)),
-  ].where((c) => c.distancia <= radioMetros).toList()
-    ..sort((a, b) => a.distancia.compareTo(b.distancia));
+  ].where((c) => c.distancia <= radioMetros).toList()..sort((a, b) => a.distancia.compareTo(b.distancia));
 }
 
 /// Rutas con algún tramo a menos de [radioMetros], la más cercana primero.
@@ -71,7 +70,15 @@ List<ResultadoBusqueda> buscar(String texto, Iterable<Zona> zonas, Iterable<Punt
   }
 
   for (final z in zonas) {
-    agregar(z.nombre, ResultadoBusqueda(TipoResultado.zona, z.nombre, 'Zona${z.macrodistrito == null ? '' : ', macrodistrito ${_titulo(z.macrodistrito!)}'}', z.ubicacion));
+    agregar(
+      z.nombre,
+      ResultadoBusqueda(
+        TipoResultado.zona,
+        z.nombre,
+        'Zona${z.macrodistrito == null ? '' : ', macrodistrito ${_titulo(z.macrodistrito!)}'}',
+        z.ubicacion,
+      ),
+    );
   }
   for (final p in puntos) {
     agregar(p.nombre, ResultadoBusqueda(TipoResultado.punto, p.nombre, p.categoria.nombre, p.ubicacion, punto: p));

@@ -12,3 +12,12 @@ Rama de trabajo: `desarrollo`. Maqueta aprobada: https://claude.ai/artifact/8ye2
 - Ruling: se usan dos capas de rutas: `rutas_recoleccion_basura_selec` (19 rutas con nombre/código) y `rutas_recoleccion_basura_lpl` (504 tramos sin nombre, agrupados por servicio+turno) — la selección sola cubre poca ciudad — costo si está mal: rutas superpuestas en el mapa.
 - Ruling: materiales de islas verdes (plástico, papel, cartón, vidrio, metal) y contenedores diferenciados (plástico, papel, cartón) son supuestos, marcados `materialesVerificados: false` y editables por admin — la capa no los trae — costo si está mal: información incorrecta hasta que el admin la corrija.
 - Ruling: script de descarga en Dart (no Node) para que el proyecto use un solo lenguaje.
+
+## Fase 3 — Interfaz base (sin Firebase)
+- Lógica con pruebas: distancias, horario abierto/cerrado, filtros, cercanos, rutas cercanas, búsqueda (41 pruebas).
+- Pantallas: mapa (teléfono con hoja inferior, escritorio con barra lateral), detalle, rutas cercanas, ajustes, guía.
+- Ruling: `phosphor_flutter` 2.1.0 no compila con Flutter 3.47 (IconData es final); se usan las fuentes TTF de Phosphor con constantes propias en `lib/core/iconos.dart` — costo si está mal: agregar íconos a mano.
+- Ruling: CARTO ahora exige clave de API; se usan tiles de OpenStreetMap con filtros de color propios (claro suave y oscuro) — costo si está mal: depender de la política de uso justo de tile.openstreetmap.org.
+- Ruling: capas del mapa en hoja inferior modal en vez de menú flotante de la maqueta — más accesible en teléfono — costo si está mal: diferencia visual menor.
+- Ruling: los puntos municipales se leen de assets hasta conectar Firestore.
+- Nota TDD: en `consultas.dart` prueba e implementación se escribieron juntas (no se vio fallar primero).

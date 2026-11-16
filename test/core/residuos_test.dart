@@ -23,9 +23,9 @@ void main() {
   });
 
   test('residuosVisibles une papel y cartón en uno solo', () {
-    expect(
-      residuosVisibles({TipoResiduo.papel, TipoResiduo.carton, TipoResiduo.plastico}),
-      [TipoResiduo.plastico, TipoResiduo.papel],
-    );
+    expect(residuosVisibles({TipoResiduo.papel, TipoResiduo.carton, TipoResiduo.plastico}), [
+      TipoResiduo.plastico,
+      TipoResiduo.papel,
+    ]);
   });
 }

@@ -16,12 +16,13 @@ const _host = 'sitservicios.lapaz.bo';
 const _wfs = 'https://$_host/geoserver/wfs';
 
 Future<void> main() async {
-  final cliente = HttpClient()
-    ..badCertificateCallback = (cert, host, port) => host == _host;
+  final cliente = HttpClient()..badCertificateCallback = (cert, host, port) => host == _host;
 
   Future<List<Map<String, dynamic>>> capa(String nombre) async {
-    final url = Uri.parse('$_wfs?service=WFS&version=1.1.0&request=GetFeature'
-        '&typename=$nombre&outputFormat=application/json&srsname=EPSG:4326');
+    final url = Uri.parse(
+      '$_wfs?service=WFS&version=1.1.0&request=GetFeature'
+      '&typename=$nombre&outputFormat=application/json&srsname=EPSG:4326',
+    );
     stdout.writeln('Descargando $nombre ...');
     final req = await cliente.getUrl(url);
     final res = await req.close();
@@ -94,8 +95,16 @@ Future<void> main() async {
       'tiposResiduo': ['plastico', 'papel', 'carton', 'metal', 'vidrio', 'electronico'],
       'materialesVerificados': true,
       'horario': [
-        {'dias': [1, 2, 3, 4, 5], 'abre': '08:00', 'cierra': '12:00'},
-        {'dias': [1, 2, 3, 4, 5], 'abre': '14:30', 'cierra': '18:30'},
+        {
+          'dias': [1, 2, 3, 4, 5],
+          'abre': '08:00',
+          'cierra': '12:00',
+        },
+        {
+          'dias': [1, 2, 3, 4, 5],
+          'abre': '14:30',
+          'cierra': '18:30',
+        },
       ],
       'horarioTexto': p['observaciones'],
       'zona': 'Miraflores',
@@ -158,8 +167,7 @@ Future<void> main() async {
       'lat': redondear(c.lat),
       'lng': redondear(c.lng),
     };
-  }).toList()
-    ..sort((a, b) => (a['zona'] as String).compareTo(b['zona'] as String));
+  }).toList()..sort((a, b) => (a['zona'] as String).compareTo(b['zona'] as String));
 
   final fecha = DateTime.now().toUtc().toIso8601String();
   final meta = {'fuente': 'GAMLP – SIT (sitservicios.lapaz.bo)', 'descargado': fecha};
