@@ -5,6 +5,7 @@
 import 'package:flutter/widgets.dart';
 
 abstract final class IconosRegular {
+  static const bell = IconData(0xe0ce, fontFamily: 'PhosphorRegular');
   static const caretDown = IconData(0xe136, fontFamily: 'PhosphorRegular');
   static const caretLeft = IconData(0xe138, fontFamily: 'PhosphorRegular');
   static const caretRight = IconData(0xe13a, fontFamily: 'PhosphorRegular');

@@ -48,6 +48,7 @@ void main() {
       expect(mensajeErrorAuth('email-already-in-use'), contains('Ya existe una cuenta'));
       expect(mensajeErrorAuth('weak-password'), contains('6 caracteres'));
       expect(mensajeErrorAuth('network-request-failed'), contains('Sin conexión'));
+      expect(mensajeErrorAuth('requires-recent-login'), contains('vuelve a entrar'));
     });
     test('un código desconocido da un mensaje útil', () {
       expect(mensajeErrorAuth('algo-raro'), 'No se pudo completar. Intenta de nuevo en un momento.');

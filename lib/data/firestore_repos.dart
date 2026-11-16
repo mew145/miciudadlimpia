@@ -88,6 +88,15 @@ class PuntosFirestore implements PuntosRepositorio {
     }
   }
 
+  /// El administrador corrige cualquier punto (también los municipales que aún
+  /// solo estaban en la app): se conservan su estado y su fuente.
+  static Future<void> guardarComoAdmin(PuntoReciclaje p, String adminUid) {
+    final datos = puntoAFirestore(p)
+      ..['revisadoPor'] = adminUid
+      ..['actualizadoEn'] = FieldValue.serverTimestamp();
+    return _puntos.doc(p.id).set(datos, SetOptions(merge: true));
+  }
+
   static Future<void> aprobar(String id, String adminUid) => _puntos.doc(id).update({
     'estado': 'aprobado',
     'motivoRechazo': null,

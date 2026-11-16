@@ -62,7 +62,14 @@ class _PantallaEditarPuntoState extends State<PantallaEditarPunto> {
   bool _guardando = false;
   String? _error;
 
+  /// Punto tal como estaba antes de editar (null si es nuevo).
+  PuntoReciclaje? _original;
+  bool _verificados = true;
+
   bool get _nuevo => widget.idPunto == null;
+
+  /// El administrador corrige el punto sin mandarlo a revisión.
+  bool get _modoAdmin => context.read<SesionEstado>().esAdmin && !_nuevo;
 
   @override
   void initState() {
@@ -72,7 +79,9 @@ class _PantallaEditarPuntoState extends State<PantallaEditarPunto> {
 
   Future<void> _cargar() async {
     setState(() => _cargando = true);
-    final p = await PuntosFirestore.leer(widget.idPunto!);
+    // Los puntos municipales pueden estar solo en la app si aún no se cargaron a la nube.
+    final locales = context.read<MapaEstado>().puntos;
+    final p = await PuntosFirestore.leer(widget.idPunto!) ?? locales.where((x) => x.id == widget.idPunto).firstOrNull;
     if (!mounted) return;
     if (p == null) {
       setState(() {
@@ -83,11 +92,13 @@ class _PantallaEditarPuntoState extends State<PantallaEditarPunto> {
     }
     setState(() {
       _cargando = false;
+      _original = p;
+      _verificados = p.materialesVerificados;
       _nombre.text = p.nombre;
       _direccion.text = p.direccion ?? '';
       _telefono.text = p.telefono ?? '';
       _notasHorario.text = p.horarioTexto ?? '';
-      _categoria = _categoriasElegibles.contains(p.categoria) ? p.categoria : CategoriaPunto.otro;
+      _categoria = _categoriasElegibles.contains(p.categoria) || _modoAdmin ? p.categoria : CategoriaPunto.otro;
       _tipos
         ..clear()
         ..addAll(residuosVisibles(p.tipos));
@@ -162,18 +173,27 @@ class _PantallaEditarPuntoState extends State<PantallaEditarPunto> {
           ? const []
           : [FranjaHorario(dias: _dias.toList()..sort(), abre: _deHora(_abre), cierra: _deHora(_cierra))],
       horarioTexto: _notasHorario.text.trim().isEmpty ? null : _notasHorario.text.trim(),
-      fuente: FuentePunto.usuario,
-      estado: EstadoPunto.pendiente,
-      creadoPor: uid,
+      fuente: _modoAdmin ? _original!.fuente : FuentePunto.usuario,
+      estado: _modoAdmin ? _original!.estado : EstadoPunto.pendiente,
+      creadoPor: _modoAdmin ? _original!.creadoPor : uid,
+      materialesVerificados: _modoAdmin ? _verificados : true,
+      zona: _original?.zona,
+      macrodistrito: _original?.macrodistrito,
     );
     setState(() => _guardando = true);
     try {
-      await PuntosFirestore.guardarDeUsuario(punto, nuevo: _nuevo);
+      if (_modoAdmin) {
+        await PuntosFirestore.guardarComoAdmin(punto, uid);
+      } else {
+        await PuntosFirestore.guardarDeUsuario(punto, nuevo: _nuevo);
+      }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            _nuevo
+            _modoAdmin
+                ? 'Cambios guardados y publicados.'
+                : _nuevo
                 ? 'Punto enviado. Aparecerá en el mapa cuando un administrador lo apruebe.'
                 : 'Cambios guardados. El punto vuelve a revisión antes de publicarse.',
           ),
@@ -215,7 +235,9 @@ class _PantallaEditarPuntoState extends State<PantallaEditarPunto> {
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
                     children: [
                       Text(
-                        'Los puntos nuevos pasan por revisión antes de aparecer en el mapa.',
+                        _modoAdmin
+                            ? 'Editas como administrador: los cambios se publican al guardar.'
+                            : 'Los puntos nuevos pasan por revisión antes de aparecer en el mapa.',
                         style: textos.bodyMedium?.copyWith(color: c.textoSuave),
                       ),
                       titulo('Datos del lugar'),
@@ -235,7 +257,8 @@ class _PantallaEditarPuntoState extends State<PantallaEditarPunto> {
                         initialValue: _categoria,
                         decoration: const InputDecoration(labelText: 'Tipo de punto'),
                         items: [
-                          for (final cat in _categoriasElegibles) DropdownMenuItem(value: cat, child: Text(cat.nombre)),
+                          for (final cat in _modoAdmin ? CategoriaPunto.values : _categoriasElegibles)
+                            DropdownMenuItem(value: cat, child: Text(cat.nombre)),
                         ],
                         onChanged: (v) => setState(() => _categoria = v ?? CategoriaPunto.otro),
                       ),
@@ -272,6 +295,17 @@ class _PantallaEditarPuntoState extends State<PantallaEditarPunto> {
                             ),
                         ],
                       ),
+                      if (_modoAdmin)
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          value: _verificados,
+                          onChanged: (v) => setState(() => _verificados = v),
+                          title: Text('Materiales confirmados', style: textos.titleSmall),
+                          subtitle: Text(
+                            'Apágalo si los materiales son supuestos; la app avisa que revisen la etiqueta.',
+                            style: textos.bodySmall,
+                          ),
+                        ),
                       titulo('Horario de atención'),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,

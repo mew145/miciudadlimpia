@@ -51,6 +51,9 @@ service cloud.firestore {
       // El dueño cambia su nombre, tipo o preferencias, nunca su rol.
       allow update: if conSesion() && uid() == id
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['rol', 'correo', 'creadoEn']);
+
+      // Eliminar cuenta: el dueño borra su perfil.
+      allow delete: if conSesion() && uid() == id;
     }
 
     match /puntos_reciclaje/{id} {
@@ -89,7 +92,8 @@ service cloud.firestore {
       allow update: if esAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'resueltoEn', 'resueltoPor']);
 
-      allow delete: if esAdmin();
+      // El autor puede borrar sus reportes (al eliminar su cuenta).
+      allow delete: if esAdmin() || (conSesion() && resource.data.creadoPor == uid());
     }
   }
 }

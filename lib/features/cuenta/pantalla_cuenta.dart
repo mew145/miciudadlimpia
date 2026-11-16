@@ -89,8 +89,49 @@ class _Perfil extends StatelessWidget {
             label: const Text('Cerrar sesión'),
           ),
         ),
+        const SizedBox(height: 24),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => _eliminarCuenta(context),
+            style: TextButton.styleFrom(foregroundColor: c.error),
+            icon: const Icon(IconosRegular.trash, size: 20),
+            label: const Text('Eliminar mi cuenta'),
+          ),
+        ),
       ],
     );
+  }
+}
+
+Future<void> _eliminarCuenta(BuildContext context) async {
+  final sesion = context.read<SesionEstado>();
+  final confirmar = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('¿Eliminar tu cuenta?'),
+      content: const Text(
+        'Se borran tu cuenta, tu perfil, los puntos que registraste y tus reportes. '
+        'Los puntos ya publicados dejarán de verse en el mapa. No se puede deshacer.',
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: context.colores.error),
+          onPressed: () => Navigator.pop(context, true),
+          child: const Text('Eliminar cuenta'),
+        ),
+      ],
+    ),
+  );
+  if (confirmar != true || !context.mounted) return;
+  final mensajero = ScaffoldMessenger.of(context);
+  try {
+    await sesion.eliminarCuenta();
+    mensajero.showSnackBar(const SnackBar(content: Text('Tu cuenta y tus datos fueron eliminados.')));
+    if (context.mounted) context.go('/');
+  } on ErrorSesion catch (e) {
+    mensajero.showSnackBar(SnackBar(duration: const Duration(seconds: 8), content: Text(e.mensaje)));
   }
 }
 

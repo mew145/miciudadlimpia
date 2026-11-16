@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -9,6 +10,7 @@ import '../../core/geo.dart';
 import '../../core/residuos.dart';
 import '../../core/tema/colores.dart';
 import '../../estado/ajustes.dart';
+import '../../servicios/notificaciones.dart';
 
 class PantallaAjustes extends StatelessWidget {
   const PantallaAjustes({super.key});
@@ -185,6 +187,25 @@ class PantallaAjustes extends StatelessWidget {
                   a.avisosMisPuntos,
                   (v) => a.nuevosAvisosMisPuntos = v,
                 ),
+                if (kIsWeb && Notificaciones.disponibleEnWeb && a.avisosGenerales)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () async {
+                        final ok = await Notificaciones.activarEnWeb();
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              ok ? 'Listo: este navegador recibirá los avisos de la ciudad.' : 'El navegador no dio permiso. Puedes activarlo en el candado de la barra de direcciones.',
+                            ),
+                          ),
+                        );
+                      },
+                      icon: const Icon(IconosRegular.bell, size: 20),
+                      label: const Text('Permitir avisos en este navegador'),
+                    ),
+                  ),
               ]),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),

@@ -152,3 +152,19 @@ describe('reportes', () => {
     await assertFails(updateDoc(doc(como('ana'), 'reportes/r1'), { estado: 'resuelto' }));
   });
 });
+
+describe('eliminar cuenta', () => {
+  test('el usuario borra su perfil, pero no el de otro', async () => {
+    await assertFails(deleteDoc(doc(como('beto'), 'usuarios/ana')));
+    await assertSucceeds(deleteDoc(doc(como('ana'), 'usuarios/ana')));
+  });
+
+  test('el usuario borra sus reportes, pero no los de otro', async () => {
+    await assertFails(deleteDoc(doc(como('beto'), 'reportes/r1')));
+    await assertSucceeds(deleteDoc(doc(como('ana'), 'reportes/r1')));
+  });
+
+  test('un visitante no borra perfiles', async () => {
+    await assertFails(deleteDoc(doc(visitante(), 'usuarios/ana')));
+  });
+});

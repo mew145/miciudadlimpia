@@ -149,6 +149,32 @@ class SesionEstado extends ChangeNotifier {
     await _auth.signOut();
   }
 
+  /// Elimina la cuenta y todo lo que el usuario dejó: sus puntos, sus reportes
+  /// y su perfil. Firebase exige un inicio de sesión reciente; se comprueba
+  /// antes de borrar nada para no dejar la cuenta a medias.
+  Future<void> eliminarCuenta() => _intentar(() async {
+    final u = _auth.currentUser;
+    if (u == null) return;
+    final ultimoIngreso = u.metadata.lastSignInTime;
+    if (ultimoIngreso == null || DateTime.now().difference(ultimoIngreso) > const Duration(minutes: 4)) {
+      throw FirebaseAuthException(code: 'requires-recent-login');
+    }
+    final puntos = await _db.collection('puntos_reciclaje').where('creadoPor', isEqualTo: u.uid).get();
+    final reportes = await _db.collection('reportes').where('creadoPor', isEqualTo: u.uid).get();
+    final lote = _db.batch();
+    for (final d in [...puntos.docs, ...reportes.docs]) {
+      lote.delete(d.reference);
+    }
+    lote.delete(_db.doc('usuarios/${u.uid}'));
+    await lote.commit();
+    await u.delete();
+    if (!kIsWeb) {
+      try {
+        await GoogleSignIn.instance.signOut();
+      } catch (_) {}
+    }
+  });
+
   /// Guarda las preferencias del usuario para llevarlas a otros dispositivos.
   Future<void> guardarPreferencias(Map<String, dynamic> preferencias) async {
     if (uid == null) return;

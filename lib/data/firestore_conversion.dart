@@ -33,6 +33,8 @@ String mensajeErrorAuth(String codigo) => switch (codigo) {
   'network-request-failed' => 'Sin conexión. Revisa tu internet e intenta de nuevo.',
   'too-many-requests' => 'Demasiados intentos seguidos. Espera unos minutos e intenta de nuevo.',
   'user-disabled' => 'Esta cuenta está desactivada.',
+  'requires-recent-login' =>
+    'Por seguridad, cierra sesión, vuelve a entrar y elimina la cuenta en los 5 minutos siguientes.',
   'popup-closed-by-user' || 'cancelado' => 'Cancelaste el inicio de sesión con Google.',
   _ => 'No se pudo completar. Intenta de nuevo en un momento.',
 };

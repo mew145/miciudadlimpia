@@ -15,6 +15,7 @@ import '../../core/tema/colores.dart';
 import '../../data/modelos.dart';
 import '../../estado/ajustes.dart';
 import '../../estado/mapa_estado.dart';
+import '../../estado/sesion.dart';
 import '../comun/componentes.dart';
 import '../mapa/mapa_base.dart';
 
@@ -301,6 +302,16 @@ class _Contenido extends StatelessWidget {
             style: TextButton.styleFrom(padding: EdgeInsets.zero),
           ),
         ),
+        if (context.watch<SesionEstado>().esAdmin)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => context.push('/editar/${punto.id}'),
+              icon: const Icon(IconosRegular.pencilSimple, size: 20),
+              label: const Text('Editar este punto (administrador)'),
+              style: TextButton.styleFrom(padding: EdgeInsets.zero),
+            ),
+          ),
       ],
     );
   }
