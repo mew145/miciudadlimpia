@@ -1,10 +1,10 @@
 {
-    "name": "mi_ciudad_limpia",
-    "short_name": "mi_ciudad_limpia",
+    "name": "Mi Ciudad Limpia",
+    "short_name": "Ciudad Limpia",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
+    "background_color": "#F3F5F3",
+    "theme_color": "#1D5A43",
     "description": "Mi Ciudad Limpia: puntos de reciclaje, contenedores y rutas de recolección de La Paz",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
@@ -31,5 +31,6 @@
             "type": "image/png",
             "purpose": "maskable"
         }
-    ]
+    ],
+    "lang": "es"
 }

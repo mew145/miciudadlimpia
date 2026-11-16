@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "82833221607-el002or0ta6t0qf04gj1k14qe25obb2d.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.miciudadlimpia.app",
+            "certificate_hash": "b04926feec355a46a33d15801d5ef93a8b3574a6"
+          }
+        },
+        {
           "client_id": "82833221607-3g38a82ve0hno64p9hs91u05krrmkddc.apps.googleusercontent.com",
           "client_type": 3
         }

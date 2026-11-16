@@ -54,3 +54,11 @@ Rama de trabajo: `desarrollo`. Maqueta aprobada: https://claude.ai/artifact/8ye2
 - "Rutas por zona": las 19 rutas con nombre, cada una con color propio (paletaRutas), activables una por una o todas; en el menú de capas y en la pestaña Rutas.
 - Ruling: 5 nombres vienen cortados en la capa del GAMLP ("LA MER..."); se muestran las zonas completas + "y otras zonas" en vez de adivinar el resto — costo si está mal: el usuario no ve la última zona de esas rutas.
 - Ruling: en nombres de lugares El/La/Los van con mayúscula (Villa El Carmen).
+
+## Fase 7 — Publicación
+- Web publicada en https://mi-ciudad-limpia.web.app (Firebase Hosting). Reglas con eliminación de cuenta publicadas (23 pruebas).
+- Ícono propio (tool/generar_icono_app.py) en web y Android; nombre, idioma y colores de la web corregidos.
+- Firma de la versión final: clave en %USERPROFILE%\.android\mi_ciudad_limpia\upload-keystore.jks, contraseñas en android/key.properties (ambos fuera de git). SHA-1/256 de la versión final registrados en Firebase.
+- Ruling: la clave de firma vive fuera del repositorio — si se pierde no se pueden publicar actualizaciones con la misma firma — costo si está mal: hay que respaldarla a mano.
+- Accesibilidad: test/accesibilidad_test.dart (toques de 48 px, etiquetas, contraste WCAG AA) en Qué reciclar, Ajustes y Cerca de ti, claro y oscuro.
+- Avisos web: falta la clave VAPID en lib/core/config.dart (paso del usuario en la consola).
