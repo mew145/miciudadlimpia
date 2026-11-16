@@ -22,6 +22,7 @@ abstract final class IconosRegular {
   static const mapTrifold = IconData(0xe31a, fontFamily: 'PhosphorRegular');
   static const pencilSimple = IconData(0xe3b4, fontFamily: 'PhosphorRegular');
   static const plus = IconData(0xe3d4, fontFamily: 'PhosphorRegular');
+  static const pushPin = IconData(0xe3e2, fontFamily: 'PhosphorRegular');
   static const recycle = IconData(0xe75a, fontFamily: 'PhosphorRegular');
   static const shareNetwork = IconData(0xe408, fontFamily: 'PhosphorRegular');
   static const shieldCheck = IconData(0xe40c, fontFamily: 'PhosphorRegular');
@@ -51,6 +52,7 @@ abstract final class IconosFill {
   static const navigationArrow = IconData(0xeade, fontFamily: 'PhosphorFill');
   static const newspaper = IconData(0xe344, fontFamily: 'PhosphorFill');
   static const play = IconData(0xe3d0, fontFamily: 'PhosphorFill');
+  static const pushPin = IconData(0xe3e2, fontFamily: 'PhosphorFill');
   static const recycle = IconData(0xe75a, fontFamily: 'PhosphorFill');
   static const trash = IconData(0xe4a6, fontFamily: 'PhosphorFill');
   static const truck = IconData(0xe4b4, fontFamily: 'PhosphorFill');

@@ -15,10 +15,11 @@ enum EstiloMapa {
 }
 
 /// Preferencias del usuario. Se guardan en el dispositivo y, con sesión
-/// iniciada, también en `usuarios/{uid}.preferencias`.
+/// iniciada, también en `usuarios/{uid}.preferencias` (ver
+/// servicios/sincronizar_ajustes.dart) para llevarlas a otros dispositivos.
 class Ajustes extends ChangeNotifier {
   Ajustes(this._prefs) {
-    _cargar();
+    aplicarMapa(_leerPrefs(), avisar: false, guardar: false);
   }
 
   final SharedPreferences _prefs;
@@ -30,8 +31,9 @@ class Ajustes extends ChangeNotifier {
   bool reducirAnimaciones = false;
   EstiloMapa estiloMapa = EstiloMapa.automatico;
   int radioCercanos = 1000;
-  bool capaContenedores = true;
-  bool capaRutas = true;
+  // El mapa abre limpio: solo puntos de reciclaje. El usuario elige el resto.
+  bool capaContenedores = false;
+  bool capaRutas = false;
   FiltroResiduo filtroInicial = FiltroResiduo.todo;
   bool hora24 = true;
   bool avisosGenerales = true;
@@ -41,46 +43,99 @@ class Ajustes extends ChangeNotifier {
   static const radios = [300, 500, 1000, 2000];
   static const escalas = [0.9, 1.0, 1.15];
 
-  void _cargar() {
-    tema = ThemeMode.values.elementAtOrNull(_prefs.getInt('tema') ?? 0) ?? ThemeMode.system;
-    acento = Acento.values.elementAtOrNull(_prefs.getInt('acento') ?? 0) ?? Acento.pino;
-    escalaTexto = _prefs.getDouble('escalaTexto') ?? 1.0;
-    altoContraste = _prefs.getBool('altoContraste') ?? false;
-    reducirAnimaciones = _prefs.getBool('reducirAnimaciones') ?? false;
-    estiloMapa = EstiloMapa.values.elementAtOrNull(_prefs.getInt('estiloMapa') ?? 0) ?? EstiloMapa.automatico;
-    radioCercanos = _prefs.getInt('radioCercanos') ?? 1000;
-    capaContenedores = _prefs.getBool('capaContenedores') ?? true;
-    capaRutas = _prefs.getBool('capaRutas') ?? true;
-    filtroInicial = FiltroResiduo.values.elementAtOrNull(_prefs.getInt('filtroInicial') ?? 0) ?? FiltroResiduo.todo;
-    hora24 = _prefs.getBool('hora24') ?? true;
-    avisosGenerales = _prefs.getBool('avisosGenerales') ?? true;
-    avisosMisPuntos = _prefs.getBool('avisosMisPuntos') ?? true;
-    bienvenidaVista = _prefs.getBool('bienvenidaVista') ?? false;
+  /// Ajustes como mapa simple (nombres de enum, números y booleanos).
+  Map<String, dynamic> aMapa() => {
+    'tema': tema.name,
+    'acento': acento.name,
+    'escalaTexto': escalaTexto,
+    'altoContraste': altoContraste,
+    'reducirAnimaciones': reducirAnimaciones,
+    'estiloMapa': estiloMapa.name,
+    'radioCercanos': radioCercanos,
+    'capaContenedores': capaContenedores,
+    'capaRutas': capaRutas,
+    'filtroInicial': filtroInicial.name,
+    'hora24': hora24,
+    'avisosGenerales': avisosGenerales,
+    'avisosMisPuntos': avisosMisPuntos,
+  };
+
+  /// Aplica ajustes recibidos (de otro dispositivo o del almacenamiento local).
+  /// Los valores ausentes o inválidos se ignoran y queda el valor actual.
+  void aplicarMapa(Map<String, dynamic> m, {bool avisar = true, bool guardar = true}) {
+    T? enumDe<T extends Enum>(List<T> valores, Object? v) => valores.where((e) => e.name == v).firstOrNull;
+    bool? boolDe(Object? v) => v is bool ? v : null;
+
+    tema = enumDe(ThemeMode.values, m['tema']) ?? tema;
+    acento = enumDe(Acento.values, m['acento']) ?? acento;
+    final escala = m['escalaTexto'];
+    if (escala is num && escalas.contains(escala.toDouble())) escalaTexto = escala.toDouble();
+    altoContraste = boolDe(m['altoContraste']) ?? altoContraste;
+    reducirAnimaciones = boolDe(m['reducirAnimaciones']) ?? reducirAnimaciones;
+    estiloMapa = enumDe(EstiloMapa.values, m['estiloMapa']) ?? estiloMapa;
+    final radio = m['radioCercanos'];
+    if (radio is num && radios.contains(radio.toInt())) radioCercanos = radio.toInt();
+    capaContenedores = boolDe(m['capaContenedores']) ?? capaContenedores;
+    capaRutas = boolDe(m['capaRutas']) ?? capaRutas;
+    filtroInicial = enumDe(FiltroResiduo.values, m['filtroInicial']) ?? filtroInicial;
+    hora24 = boolDe(m['hora24']) ?? hora24;
+    avisosGenerales = boolDe(m['avisosGenerales']) ?? avisosGenerales;
+    avisosMisPuntos = boolDe(m['avisosMisPuntos']) ?? avisosMisPuntos;
+    if (guardar) _guardarPrefs();
+    if (avisar) notifyListeners();
   }
 
-  void _guardar(void Function() cambio, Future<bool> Function() persistir) {
+  Map<String, dynamic> _leerPrefs() {
+    final m = <String, dynamic>{};
+    for (final clave in aMapa().keys) {
+      final v = _prefs.get('ajuste_$clave');
+      if (v != null) m[clave] = v;
+    }
+    bienvenidaVista = _prefs.getBool('bienvenidaVista') ?? false;
+    return m;
+  }
+
+  void _guardarPrefs() {
+    aMapa().forEach((clave, v) {
+      final k = 'ajuste_$clave';
+      switch (v) {
+        case bool b:
+          _prefs.setBool(k, b);
+        case int i:
+          _prefs.setInt(k, i);
+        case double d:
+          _prefs.setDouble(k, d);
+        case String s:
+          _prefs.setString(k, s);
+      }
+    });
+  }
+
+  void _cambiar(void Function() cambio) {
     cambio();
-    persistir();
+    _guardarPrefs();
     notifyListeners();
   }
 
-  set nuevoTema(ThemeMode v) => _guardar(() => tema = v, () => _prefs.setInt('tema', v.index));
-  set nuevoAcento(Acento v) => _guardar(() => acento = v, () => _prefs.setInt('acento', v.index));
-  set nuevaEscalaTexto(double v) => _guardar(() => escalaTexto = v, () => _prefs.setDouble('escalaTexto', v));
-  set nuevoAltoContraste(bool v) => _guardar(() => altoContraste = v, () => _prefs.setBool('altoContraste', v));
-  set nuevoReducirAnimaciones(bool v) =>
-      _guardar(() => reducirAnimaciones = v, () => _prefs.setBool('reducirAnimaciones', v));
-  set nuevoEstiloMapa(EstiloMapa v) => _guardar(() => estiloMapa = v, () => _prefs.setInt('estiloMapa', v.index));
-  set nuevoRadioCercanos(int v) => _guardar(() => radioCercanos = v, () => _prefs.setInt('radioCercanos', v));
-  set nuevaCapaContenedores(bool v) =>
-      _guardar(() => capaContenedores = v, () => _prefs.setBool('capaContenedores', v));
-  set nuevaCapaRutas(bool v) => _guardar(() => capaRutas = v, () => _prefs.setBool('capaRutas', v));
-  set nuevoFiltroInicial(FiltroResiduo v) =>
-      _guardar(() => filtroInicial = v, () => _prefs.setInt('filtroInicial', v.index));
-  set nuevaHora24(bool v) => _guardar(() => hora24 = v, () => _prefs.setBool('hora24', v));
-  set nuevosAvisosGenerales(bool v) => _guardar(() => avisosGenerales = v, () => _prefs.setBool('avisosGenerales', v));
-  set nuevosAvisosMisPuntos(bool v) => _guardar(() => avisosMisPuntos = v, () => _prefs.setBool('avisosMisPuntos', v));
-  void marcarBienvenidaVista() => _guardar(() => bienvenidaVista = true, () => _prefs.setBool('bienvenidaVista', true));
+  set nuevoTema(ThemeMode v) => _cambiar(() => tema = v);
+  set nuevoAcento(Acento v) => _cambiar(() => acento = v);
+  set nuevaEscalaTexto(double v) => _cambiar(() => escalaTexto = v);
+  set nuevoAltoContraste(bool v) => _cambiar(() => altoContraste = v);
+  set nuevoReducirAnimaciones(bool v) => _cambiar(() => reducirAnimaciones = v);
+  set nuevoEstiloMapa(EstiloMapa v) => _cambiar(() => estiloMapa = v);
+  set nuevoRadioCercanos(int v) => _cambiar(() => radioCercanos = v);
+  set nuevaCapaContenedores(bool v) => _cambiar(() => capaContenedores = v);
+  set nuevaCapaRutas(bool v) => _cambiar(() => capaRutas = v);
+  set nuevoFiltroInicial(FiltroResiduo v) => _cambiar(() => filtroInicial = v);
+  set nuevaHora24(bool v) => _cambiar(() => hora24 = v);
+  set nuevosAvisosGenerales(bool v) => _cambiar(() => avisosGenerales = v);
+  set nuevosAvisosMisPuntos(bool v) => _cambiar(() => avisosMisPuntos = v);
+
+  void marcarBienvenidaVista() {
+    bienvenidaVista = true;
+    _prefs.setBool('bienvenidaVista', true);
+    notifyListeners();
+  }
 
   /// Animaciones activas: ni el usuario ni el sistema pidieron reducirlas.
   bool animar(BuildContext context) => !reducirAnimaciones && !MediaQuery.disableAnimationsOf(context);

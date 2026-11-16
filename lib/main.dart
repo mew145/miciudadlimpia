@@ -15,6 +15,7 @@ import 'estado/sesion.dart';
 import 'firebase_options.dart';
 import 'servicios/avisos_mis_puntos.dart';
 import 'servicios/notificaciones.dart';
+import 'servicios/sincronizar_ajustes.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,6 +27,7 @@ Future<void> main() async {
   final ajustes = Ajustes(prefs);
   final sesion = SesionEstado();
   AvisosMisPuntos(sesion, ajustes, prefs);
+  SincronizarAjustes(sesion, ajustes);
 
   runApp(
     MultiProvider(

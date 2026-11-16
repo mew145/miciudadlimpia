@@ -104,7 +104,8 @@ class _MapaBaseState extends State<MapaBase> {
     );
 
     final activa = estado.rutaActiva;
-    final rutas = estado.capaRutas ? estado.rutasVisibles : (activa == null ? const <Ruta>[] : [activa]);
+    final visibles = estado.rutasVisibles;
+    final rutas = activa == null || visibles.contains(activa) ? visibles : [...visibles, activa];
 
     return FlutterMap(
       mapController: widget.controlador,
@@ -146,7 +147,7 @@ class _MapaBaseState extends State<MapaBase> {
           ),
         MarkerLayer(
           markers: [
-            for (final p in estado.puntos)
+            for (final p in estado.puntosVisibles)
               Marker(
                 point: p.ubicacion,
                 width: MarcadorPunto.ancho,

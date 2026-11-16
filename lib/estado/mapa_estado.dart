@@ -19,7 +19,7 @@ class MapaEstado extends ChangeNotifier {
   MapaEstado({required this.ajustes, required this.repositorio, required Future<DatosMunicipales> datos}) {
     filtro = ajustes.filtroInicial;
     capaContenedores = ajustes.capaContenedores;
-    capaRutas = ajustes.capaRutas;
+    turnos = ajustes.capaRutas ? Turno.values.toSet() : <Turno>{};
     datos
         .then((d) {
           municipales = d;
@@ -57,7 +57,27 @@ class MapaEstado extends ChangeNotifier {
 
   late FiltroResiduo filtro;
   late bool capaContenedores;
-  late bool capaRutas;
+
+  /// Tipos de punto de reciclaje visibles. "Centro de acopio" agrupa también "otro".
+  Set<CategoriaPunto> categorias = {
+    CategoriaPunto.puntoVerde,
+    CategoriaPunto.islaVerde,
+    CategoriaPunto.contenedorDiferenciado,
+    CategoriaPunto.centroAcopio,
+  };
+
+  bool categoriaVisible(CategoriaPunto c) =>
+      categorias.contains(c == CategoriaPunto.otro ? CategoriaPunto.centroAcopio : c);
+
+  List<PuntoReciclaje> get puntosVisibles => [
+    for (final p in puntos)
+      if (categoriaVisible(p.categoria)) p,
+  ];
+
+  void alternarCategoria(CategoriaPunto c) {
+    categorias = {...categorias}..toggle(c);
+    notifyListeners();
+  }
 
   EstadoUbicacion estadoUbicacion = EstadoUbicacion.sinPedir;
   LatLng? ubicacion;
@@ -66,13 +86,36 @@ class MapaEstado extends ChangeNotifier {
   Ruta? rutaActiva;
 
   /// Filtros de la capa de rutas.
-  Set<Turno> turnos = Turno.values.toSet();
+  late Set<Turno> turnos;
   Set<ServicioRuta> servicios = ServicioRuta.values.toSet();
   List<Ruta>? _rutasVisibles;
 
-  /// Rutas que pasan los filtros; se recalcula solo cuando cambian.
-  List<Ruta> get rutasVisibles =>
-      _rutasVisibles ??= filtrarRutas(municipales?.rutas ?? const [], turnos: turnos, servicios: servicios);
+  /// Rutas elegidas una por una (pestaña Rutas); se ven aunque su turno no esté elegido.
+  Set<Ruta> rutasFijadas = {};
+
+  bool estaFijada(Ruta r) => rutasFijadas.contains(r);
+
+  void alternarRutaFijada(Ruta r) {
+    rutasFijadas = {...rutasFijadas}..toggle(r);
+    _rutasVisibles = null;
+    notifyListeners();
+  }
+
+  void ocultarRutas() {
+    turnos = {};
+    rutasFijadas = {};
+    _rutasVisibles = null;
+    notifyListeners();
+  }
+
+  /// Hay alguna ruta para dibujar.
+  bool get capaRutas => turnos.isNotEmpty || rutasFijadas.isNotEmpty;
+
+  /// Rutas que pasan los filtros más las fijadas; se recalcula solo cuando cambian.
+  List<Ruta> get rutasVisibles => _rutasVisibles ??= [
+    ...filtrarRutas(municipales?.rutas ?? const [], turnos: turnos, servicios: servicios),
+    ...rutasFijadas.where((r) => !turnos.contains(r.turno) || !servicios.contains(r.tipoServicio)),
+  ];
 
   void alternarTurno(Turno t) {
     turnos = {...turnos}..toggle(t);
@@ -89,7 +132,7 @@ class MapaEstado extends ChangeNotifier {
   LatLng get referencia => ubicacion ?? centroLaPaz;
 
   List<PuntoCercano> get cercanos =>
-      puntosCercanos(puntos, referencia, radioMetros: ajustes.radioCercanos.toDouble(), filtro: filtro);
+      puntosCercanos(puntosVisibles, referencia, radioMetros: ajustes.radioCercanos.toDouble(), filtro: filtro);
 
   List<RutaCercana> rutasCerca({double radio = 200}) =>
       rutasCercanas(municipales?.rutas ?? const [], referencia, radioMetros: radio);
@@ -101,11 +144,6 @@ class MapaEstado extends ChangeNotifier {
 
   void alternarContenedores() {
     capaContenedores = !capaContenedores;
-    notifyListeners();
-  }
-
-  void alternarRutas() {
-    capaRutas = !capaRutas;
     notifyListeners();
   }
 

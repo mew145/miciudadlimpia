@@ -94,7 +94,13 @@ class _PantallaRutasState extends State<PantallaRutas> with TickerProviderStateM
         ),
         const SizedBox(height: 14),
         for (final rc in cercanas) ...[
-          _TarjetaRuta(rc: rc, activa: identical(estado.rutaActiva, rc.ruta), alTocar: () => _resaltar(rc)),
+          _TarjetaRuta(
+            rc: rc,
+            activa: identical(estado.rutaActiva, rc.ruta),
+            fijada: estado.estaFijada(rc.ruta),
+            alTocar: () => _resaltar(rc),
+            alFijar: () => estado.alternarRutaFijada(rc.ruta),
+          ),
           const SizedBox(height: 8),
         ],
       ],
@@ -162,10 +168,18 @@ class FlutterMapOverlay extends StatelessWidget {
 }
 
 class _TarjetaRuta extends StatelessWidget {
-  const _TarjetaRuta({required this.rc, required this.activa, required this.alTocar});
+  const _TarjetaRuta({
+    required this.rc,
+    required this.activa,
+    required this.fijada,
+    required this.alTocar,
+    required this.alFijar,
+  });
   final RutaCercana rc;
   final bool activa;
   final VoidCallback alTocar;
+  final bool fijada;
+  final VoidCallback alFijar;
 
   @override
   Widget build(BuildContext context) {
@@ -229,12 +243,27 @@ class _TarjetaRuta extends StatelessWidget {
                           Text(r.servicioLegible, style: textos.bodySmall),
                         ],
                         const SizedBox(height: 4),
-                        Text(
-                          [
-                            if (r.codigo != null) 'Código ${r.codigo}',
-                            'a ${formatoDistancia(rc.distancia)}',
-                          ].join(', '),
-                          style: textos.bodySmall,
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                [
+                                  if (r.codigo != null) 'Código ${r.codigo}',
+                                  'a ${formatoDistancia(rc.distancia)}',
+                                ].join(', '),
+                                style: textos.bodySmall,
+                              ),
+                            ),
+                            TextButton.icon(
+                              onPressed: alFijar,
+                              style: TextButton.styleFrom(
+                                visualDensity: VisualDensity.compact,
+                                foregroundColor: fijada ? c.primarioTexto : c.textoSuave,
+                              ),
+                              icon: Icon(fijada ? IconosFill.pushPin : IconosRegular.pushPin, size: 18),
+                              label: Text(fijada ? 'En el mapa' : 'Ver en el mapa'),
+                            ),
+                          ],
                         ),
                       ],
                     ),

@@ -63,7 +63,7 @@ class MarcadorPunto extends StatelessWidget {
   final bool conEtiqueta;
   final bool seleccionado;
 
-  static const alto = 62.0;
+  static const alto = 56.0;
   static const ancho = 150.0;
 
   @override
@@ -101,30 +101,35 @@ class MarcadorPunto extends StatelessWidget {
       CategoriaPunto.islaVerde => 'Isla verde',
       _ => null,
     };
+    // La figura queda centrada en el punto del mapa; la etiqueta va debajo en
+    // un Stack, así un texto más grande nunca desborda el marcador.
     return SizedBox(
       width: ancho,
       height: alto,
-      child: Column(
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.center,
         children: [
-          const SizedBox(height: 11),
-          AnimatedScale(
-            scale: seleccionado ? 1.15 : 1,
-            duration: const Duration(milliseconds: 180),
-            child: SizedBox(height: 40, child: Center(child: figura)),
-          ),
+          AnimatedScale(scale: seleccionado ? 1.15 : 1, duration: const Duration(milliseconds: 180), child: figura),
           if (conEtiqueta && etiqueta != null)
-            Text(
-              etiqueta,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w700,
-                color: c.texto,
-                shadows: [
-                  Shadow(color: c.fondo, blurRadius: 2),
-                  Shadow(color: c.fondo, blurRadius: 4),
-                ],
+            Positioned(
+              top: alto / 2 + 22,
+              left: 0,
+              right: 0,
+              child: Text(
+                textAlign: TextAlign.center,
+                etiqueta,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: c.texto,
+                  shadows: [
+                    Shadow(color: c.fondo, blurRadius: 2),
+                    Shadow(color: c.fondo, blurRadius: 4),
+                  ],
+                ),
               ),
             ),
         ],

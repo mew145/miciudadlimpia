@@ -43,3 +43,11 @@ Rama de trabajo: `desarrollo`. Maqueta aprobada: https://claude.ai/artifact/8ye2
 - Corrección: los grupos de basureros desbordaban 0,2 px.
 - "Qué reciclar": buscador "¿Dónde va esto?" (34 objetos con sinónimos), 3 pasos, materiales desplegables con enlace al mapa filtrado y 5 videos verificados por oEmbed (La Paz Municipio, GAMLP, RedCicla Bolivia, Green Data, Ecovidrio).
 - `tool/generar_iconos.sh` regenera lib/core/iconos.dart.
+
+## Fase 6 — Mapa sin saturación y ajustes sincronizados
+- El mapa abre solo con puntos de reciclaje; basureros y rutas apagados por defecto (Ajustes > "al abrir" los enciende).
+- Menú de capas por secciones: tipos de punto (punto verde, islas verdes, diferenciados, centros de acopio y otros), basureros, rutas por turno y servicio, "Ocultar todas".
+- Pestaña Rutas: "Ver en el mapa" fija rutas una por una.
+- Corrección: "BOTTOM OVERFLOWED" en marcadores con etiqueta; ahora la etiqueta va en un Stack y no puede desbordar.
+- Ajustes sincronizados en `usuarios/{uid}.preferencias`: al iniciar sesión manda la cuenta; luego cada cambio se sube con 1,5 s de espera.
+- Ruling: las claves locales de ajustes pasaron a `ajuste_*`; quien ya tenía ajustes en el navegador los pierde una vez — costo si está mal: volver a elegir tema/color.
