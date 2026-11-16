@@ -123,6 +123,31 @@ class ColoresApp extends ThemeExtension<ColoresApp> {
   }
 }
 
+/// Un color por cada ruta con nombre (como la leyenda del mapa municipal).
+/// Tonos medios que se distinguen entre sí sobre el mapa claro y el oscuro.
+const paletaRutas = <Color>[
+  Color(0xFFD62828),
+  Color(0xFF2A9D8F),
+  Color(0xFF3A5BA9),
+  Color(0xFFE07A1F),
+  Color(0xFF8E44AD),
+  Color(0xFF1B9AAA),
+  Color(0xFFC2185B),
+  Color(0xFF6A994E),
+  Color(0xFFB8860B),
+  Color(0xFF5E60CE),
+  Color(0xFFD35400),
+  Color(0xFF00897B),
+  Color(0xFFAD1457),
+  Color(0xFF7CB342),
+  Color(0xFF3949AB),
+  Color(0xFFE76F51),
+  Color(0xFF6D4C41),
+  Color(0xFF0097A7),
+  Color(0xFF9C27B0),
+  Color(0xFF455A64),
+];
+
 /// Colores de acento que el usuario puede elegir en Ajustes.
 enum Acento {
   pino('Pino', 'el color predeterminado', Color(0xFF1D5A43), Color(0xFF7FCFA6), Color(0xFFE6F0EA), Color(0xFF1F3229)),

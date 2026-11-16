@@ -15,6 +15,7 @@ class _RepoFijo implements PuntosRepositorio {
 
 Ruta _ruta(String codigo, Turno turno) => Ruta(
   codigo: codigo,
+  nombre: 'ZONA $codigo',
   servicio: 'RECOLECCION CARGA LATERAL NOCTURNA',
   turno: turno,
   lineas: const [],
@@ -87,5 +88,21 @@ void main() {
     final e = await _estado();
     e.alternarCategoria(CategoriaPunto.centroAcopio);
     expect(e.puntosVisibles.map((p) => p.id), ['pv', 'isla']);
+  });
+
+  test('cada ruta con nombre tiene su propio color; las demás no', () async {
+    final e = await _estado();
+    final a = e.municipales!.rutas[0], b = e.municipales!.rutas[1];
+    expect(e.colorRuta(a), isNotNull);
+    expect(e.colorRuta(a), isNot(e.colorRuta(b)));
+    expect(e.colorRuta(Ruta(servicio: 'x', turno: Turno.noche, lineas: const [])), isNull);
+  });
+
+  test('mostrar todas y ninguna de las rutas por zona', () async {
+    final e = await _estado();
+    e.fijarTodasConNombre();
+    expect(e.rutasFijadas, hasLength(2));
+    e.ocultarRutas();
+    expect(e.rutasVisibles, isEmpty);
   });
 }

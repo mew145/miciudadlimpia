@@ -96,4 +96,11 @@ void main() {
     expect(normalizarBusqueda('  Plaza ESPAÑA  '), 'plaza espana');
     expect(normalizarBusqueda('Miraflores Sur'), 'miraflores sur');
   });
+
+  test('nombres cortados en la fuente terminan en "y otras zonas"', () {
+    Ruta r(String n) => Ruta(nombre: n, servicio: '', turno: Turno.noche, lineas: const []);
+    expect(r('BARRIO GRAFICO - VILLA EL CARMEN - LA MER...').titulo, 'Barrio Grafico, Villa El Carmen y otras zonas');
+    expect(r('SOPOCACHI ALTO - TEMBLADERANI - OBRAJES..........').titulo, 'Sopocachi Alto, Tembladerani y otras zonas');
+    expect(r('PAMPAHASI ALTO Y BAJO - VILLA SALOMé').titulo, 'Pampahasi Alto y Bajo y Villa Salomé');
+  });
 }

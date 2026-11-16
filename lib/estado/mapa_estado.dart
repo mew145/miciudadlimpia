@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show Color;
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../core/residuos.dart';
+import '../core/tema/colores.dart' show paletaRutas;
 import '../data/consultas.dart';
 import '../data/modelos.dart';
 import '../data/repositorios.dart';
@@ -24,6 +26,7 @@ class MapaEstado extends ChangeNotifier {
         .then((d) {
           municipales = d;
           _rutasVisibles = null;
+          _conNombre = null;
           notifyListeners();
         })
         .catchError((Object e) {
@@ -104,6 +107,26 @@ class MapaEstado extends ChangeNotifier {
   void ocultarRutas() {
     turnos = {};
     rutasFijadas = {};
+    _rutasVisibles = null;
+    notifyListeners();
+  }
+
+  List<Ruta>? _conNombre;
+
+  /// Rutas con nombre de zona, en orden alfabético (lista "Rutas por zona").
+  List<Ruta> get rutasConNombre => _conNombre ??= [
+    for (final r in municipales?.rutas ?? const <Ruta>[])
+      if (r.nombre != null) r,
+  ]..sort((a, b) => a.titulo.compareTo(b.titulo));
+
+  /// Color propio de una ruta con nombre; null para los recorridos sin nombre.
+  Color? colorRuta(Ruta r) {
+    final i = rutasConNombre.indexOf(r);
+    return i < 0 ? null : paletaRutas[i % paletaRutas.length];
+  }
+
+  void fijarTodasConNombre() {
+    rutasFijadas = {...rutasFijadas, ...rutasConNombre};
     _rutasVisibles = null;
     notifyListeners();
   }

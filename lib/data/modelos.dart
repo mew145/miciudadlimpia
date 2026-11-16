@@ -205,9 +205,14 @@ class Ruta {
   String get titulo {
     final n = nombre?.trim();
     if (n == null || n.isEmpty) return servicioLegible;
-    final partes = n.split('-').map((p) => _tipoTitulo(p.trim())).where((p) => p.isNotEmpty).toList();
-    if (partes.length == 1) return partes.single;
-    return '${partes.sublist(0, partes.length - 1).join(', ')} y ${partes.last}';
+    final partes = n.split('-').map((p) => p.trim()).where((p) => p.isNotEmpty).toList();
+    // La fuente corta algunos nombres ("LA MER..."): no se adivina el resto.
+    final cortado = partes.isNotEmpty && partes.last.endsWith('...');
+    if (cortado) partes.removeLast();
+    final zonas = partes.map(_tipoTitulo).toList();
+    if (cortado) return '${zonas.join(', ')} y otras zonas';
+    if (zonas.length == 1) return zonas.single;
+    return '${zonas.sublist(0, zonas.length - 1).join(', ')} y ${zonas.last}';
   }
 
   /// "RECOLECCION CARGA LATERAL NOCTURNA" -> "Recolección con carga lateral, nocturna".
@@ -243,7 +248,8 @@ class Zona {
   );
 }
 
-const _minusculas = {'de', 'del', 'la', 'las', 'los', 'el', 'y', 'e'};
+// En nombres de lugares, El/La/Los van con mayúscula (Villa El Carmen, Los Pinos).
+const _minusculas = {'de', 'del', 'y', 'e'};
 
 String _tipoTitulo(String texto) {
   final palabras = texto.toLowerCase().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();

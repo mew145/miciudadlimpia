@@ -9,6 +9,7 @@ abstract final class IconosRegular {
   static const caretLeft = IconData(0xe138, fontFamily: 'PhosphorRegular');
   static const caretRight = IconData(0xe13a, fontFamily: 'PhosphorRegular');
   static const check = IconData(0xe182, fontFamily: 'PhosphorRegular');
+  static const circle = IconData(0xe18a, fontFamily: 'PhosphorRegular');
   static const circleNotch = IconData(0xeb44, fontFamily: 'PhosphorRegular');
   static const crosshairSimple = IconData(0xe1d8, fontFamily: 'PhosphorRegular');
   static const eye = IconData(0xe220, fontFamily: 'PhosphorRegular');

@@ -51,3 +51,6 @@ Rama de trabajo: `desarrollo`. Maqueta aprobada: https://claude.ai/artifact/8ye2
 - Corrección: "BOTTOM OVERFLOWED" en marcadores con etiqueta; ahora la etiqueta va en un Stack y no puede desbordar.
 - Ajustes sincronizados en `usuarios/{uid}.preferencias`: al iniciar sesión manda la cuenta; luego cada cambio se sube con 1,5 s de espera.
 - Ruling: las claves locales de ajustes pasaron a `ajuste_*`; quien ya tenía ajustes en el navegador los pierde una vez — costo si está mal: volver a elegir tema/color.
+- "Rutas por zona": las 19 rutas con nombre, cada una con color propio (paletaRutas), activables una por una o todas; en el menú de capas y en la pestaña Rutas.
+- Ruling: 5 nombres vienen cortados en la capa del GAMLP ("LA MER..."); se muestran las zonas completas + "y otras zonas" en vez de adivinar el resto — costo si está mal: el usuario no ve la última zona de esas rutas.
+- Ruling: en nombres de lugares El/La/Los van con mayúscula (Villa El Carmen).

@@ -54,7 +54,7 @@ class _MapaBaseState extends State<MapaBase> {
     return _marcadoresBasura;
   }
 
-  List<Polyline> _polilineas(List<Ruta> rutas, Ruta? activa, ColoresApp c) {
+  List<Polyline> _polilineas(List<Ruta> rutas, Ruta? activa, ColoresApp c, Color Function(Ruta) colorDe) {
     final clave = (rutas, activa, c.oscuro, c.turnoNoche);
     if (clave != _claveRutas) {
       _claveRutas = clave;
@@ -64,7 +64,7 @@ class _MapaBaseState extends State<MapaBase> {
             Polyline(
               points: linea,
               strokeWidth: identical(r, activa) ? 6 : 3,
-              color: c.colorTurno(r.turno).withValues(alpha: activa == null ? 0.85 : (identical(r, activa) ? 1 : 0.2)),
+              color: colorDe(r).withValues(alpha: activa == null ? 0.85 : (identical(r, activa) ? 1 : 0.2)),
               // El borde duplica el dibujo de cada línea: solo en la ruta resaltada.
               borderStrokeWidth: identical(r, activa) ? 2.5 : 0,
               borderColor: c.oscuro ? const Color(0xFF141C18) : Colors.white,
@@ -122,7 +122,16 @@ class _MapaBaseState extends State<MapaBase> {
       ),
       children: [
         tiles,
-        if (rutas.isNotEmpty) PolylineLayer(polylines: _polilineas(rutas, activa, c), simplificationTolerance: 0.6),
+        if (rutas.isNotEmpty)
+          PolylineLayer(
+            polylines: _polilineas(
+              rutas,
+              activa,
+              c,
+              (r) => (estado.estaFijada(r) ? estado.colorRuta(r) : null) ?? c.colorTurno(r.turno),
+            ),
+            simplificationTolerance: 0.6,
+          ),
         if (estado.capaContenedores && estado.municipales != null)
           MarkerClusterLayerWidget(
             options: MarkerClusterLayerOptions(

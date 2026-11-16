@@ -14,6 +14,7 @@ import '../../estado/ajustes.dart';
 import '../../estado/mapa_estado.dart';
 import '../mapa/camara.dart';
 import '../mapa/mapa_base.dart';
+import 'lista_rutas_zona.dart';
 
 class PantallaRutas extends StatefulWidget {
   const PantallaRutas({super.key});
@@ -103,6 +104,8 @@ class _PantallaRutasState extends State<PantallaRutas> with TickerProviderStateM
           ),
           const SizedBox(height: 8),
         ],
+        const SizedBox(height: 20),
+        const ListaRutasZona(),
       ],
     );
 

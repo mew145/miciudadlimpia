@@ -7,6 +7,7 @@ import '../../core/tema/colores.dart';
 import '../../data/modelos.dart';
 import '../../estado/mapa_estado.dart';
 import '../comun/componentes.dart';
+import '../rutas/lista_rutas_zona.dart';
 
 /// Qué se ve en el mapa. Por defecto solo los puntos de reciclaje: rutas y
 /// basureros se encienden aquí, para que el mapa no se sature.
@@ -161,25 +162,11 @@ class _MenuCapas extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           'Puerta a puerta: el carro recoge las bolsas que dejas en la acera. Contenedores: vacía los basureros de la calle. '
-          'En la pestaña Rutas puedes fijar rutas una por una.',
+          'O elige zonas una por una en la lista de abajo.',
           style: textos.bodySmall,
         ),
-        if (estado.rutasFijadas.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Icon(IconosFill.pushPin, size: 16, color: c.textoSuave),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  estado.rutasFijadas.length == 1 ? '1 ruta fijada' : '${estado.rutasFijadas.length} rutas fijadas',
-                  style: textos.bodySmall,
-                ),
-              ),
-            ],
-          ),
-        ],
-
+        const SizedBox(height: 16),
+        const ListaRutasZona(),
         const Divider(height: 40),
         Text('Qué significa cada marcador', style: textos.titleMedium),
         const SizedBox(height: 4),
