@@ -69,12 +69,10 @@ class PanelCercanos extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
                 child: Row(
                   children: [
-                    _AccesoRapido(icono: IconosRegular.truck, texto: 'Rutas', alTocar: () => context.push('/rutas')),
-                    const SizedBox(width: 8),
                     _AccesoRapido(
-                      icono: IconosRegular.bookOpenText,
-                      texto: 'Qué reciclar',
-                      alTocar: () => context.push('/guia'),
+                      icono: IconosRegular.mapPinPlus,
+                      texto: 'Registrar punto',
+                      alTocar: () => context.push('/punto-nuevo'),
                     ),
                     const SizedBox(width: 8),
                     _AccesoRapido(

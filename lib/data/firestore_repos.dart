@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/services.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'consultas.dart';
 import 'firestore_conversion.dart';
 import 'modelos.dart';
 import 'repositorios.dart';
@@ -12,9 +13,8 @@ final _db = FirebaseFirestore.instance;
 CollectionReference<Map<String, dynamic>> get _puntos => _db.collection('puntos_reciclaje');
 CollectionReference<Map<String, dynamic>> get _reportes => _db.collection('reportes');
 
-/// Puntos aprobados desde Firestore en tiempo real. Mientras no hay datos en
-/// la nube (primera carga, sin conexión o base vacía) muestra los puntos
-/// municipales incluidos en la app.
+/// Puntos aprobados desde Firestore en tiempo real, combinados con los
+/// municipales incluidos en la app que todavía no se cargaron a la nube.
 class PuntosFirestore implements PuntosRepositorio {
   PuntosFirestore(this._bundle);
   final AssetBundle _bundle;
@@ -23,23 +23,29 @@ class PuntosFirestore implements PuntosRepositorio {
   Stream<List<PuntoReciclaje>> puntosAprobados() {
     late final StreamController<List<PuntoReciclaje>> salida;
     StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? sub;
-    var hayNube = false;
+    var locales = <PuntoReciclaje>[];
+    List<PuntoReciclaje>? nube;
+    void emitir() {
+      if (!salida.isClosed) salida.add(combinarPuntos(nube ?? const [], locales));
+    }
+
     salida = StreamController(
       onListen: () {
-        PuntosDesdeAssets.leer(_bundle).then((locales) {
-          if (!hayNube && !salida.isClosed) salida.add(locales);
+        PuntosDesdeAssets.leer(_bundle).then((l) {
+          locales = l;
+          emitir();
         });
         sub = _puntos
             .where('estado', isEqualTo: 'aprobado')
             .snapshots()
             .listen(
               (snap) {
-                if (snap.docs.isEmpty) return;
-                hayNube = true;
-                salida.add([for (final d in snap.docs) puntoDesdeFirestore(d.id, d.data())]);
+                nube = [for (final d in snap.docs) puntoDesdeFirestore(d.id, d.data())];
+                emitir();
               },
               onError: (Object e) {
-                if (!hayNube) salida.addError(e);
+                // Sin conexión: se siguen mostrando los puntos locales.
+                if (nube == null && locales.isEmpty) salida.addError(e);
               },
             );
       },

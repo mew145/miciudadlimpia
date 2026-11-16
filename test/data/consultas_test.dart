@@ -75,4 +75,35 @@ void main() {
       ]);
     });
   });
+
+  group('filtrarRutas', () {
+    Ruta r(String servicio, Turno turno) => Ruta(servicio: servicio, turno: turno, lineas: const []);
+    final rutas = [
+      r('RECOLECCION CARGA LATERAL NOCTURNA', Turno.noche),
+      r('RECOLECCION DOMICILIARIA CARGA TRASERA DIURNA', Turno.manana),
+      r('RECOLECCION CARGA LATERAL TARDE', Turno.tarde),
+    ];
+
+    test('por turno', () {
+      final v = filtrarRutas(rutas, turnos: {Turno.noche}, servicios: ServicioRuta.values.toSet());
+      expect(v.map((x) => x.turno), [Turno.noche]);
+    });
+
+    test('por servicio: vaciado de contenedores o recojo puerta a puerta', () {
+      expect(rutas[0].tipoServicio, ServicioRuta.contenedores);
+      expect(rutas[1].tipoServicio, ServicioRuta.puertaAPuerta);
+      final v = filtrarRutas(rutas, turnos: Turno.values.toSet(), servicios: {ServicioRuta.puertaAPuerta});
+      expect(v, hasLength(1));
+    });
+  });
+
+  group('combinarPuntos', () {
+    test('agrega los puntos locales que aún no están en la nube', () {
+      final nube = [punto('pv', 0, 0, {}, nombre: 'Punto Verde editado'), punto('usuario1', 0, 0, {})];
+      final locales = [punto('pv', 0, 0, {}, nombre: 'Punto Verde'), punto('isla1', 0, 0, {})];
+      final r = combinarPuntos(nube, locales);
+      expect(r.map((p) => p.id), ['pv', 'usuario1', 'isla1']);
+      expect(r.first.nombre, 'Punto Verde editado');
+    });
+  });
 }

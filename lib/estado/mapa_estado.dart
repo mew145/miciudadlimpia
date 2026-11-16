@@ -23,6 +23,7 @@ class MapaEstado extends ChangeNotifier {
     datos
         .then((d) {
           municipales = d;
+          _rutasVisibles = null;
           notifyListeners();
         })
         .catchError((Object e) {
@@ -63,6 +64,27 @@ class MapaEstado extends ChangeNotifier {
 
   /// Ruta resaltada en el mapa (pantalla de rutas cercanas).
   Ruta? rutaActiva;
+
+  /// Filtros de la capa de rutas.
+  Set<Turno> turnos = Turno.values.toSet();
+  Set<ServicioRuta> servicios = ServicioRuta.values.toSet();
+  List<Ruta>? _rutasVisibles;
+
+  /// Rutas que pasan los filtros; se recalcula solo cuando cambian.
+  List<Ruta> get rutasVisibles =>
+      _rutasVisibles ??= filtrarRutas(municipales?.rutas ?? const [], turnos: turnos, servicios: servicios);
+
+  void alternarTurno(Turno t) {
+    turnos = {...turnos}..toggle(t);
+    _rutasVisibles = null;
+    notifyListeners();
+  }
+
+  void alternarServicio(ServicioRuta s) {
+    servicios = {...servicios}..toggle(s);
+    _rutasVisibles = null;
+    notifyListeners();
+  }
 
   LatLng get referencia => ubicacion ?? centroLaPaz;
 
@@ -129,4 +151,8 @@ class MapaEstado extends ChangeNotifier {
     _suscripcion?.cancel();
     super.dispose();
   }
+}
+
+extension _Alternar<T> on Set<T> {
+  void toggle(T valor) => contains(valor) ? remove(valor) : add(valor);
 }

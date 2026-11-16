@@ -12,7 +12,10 @@ import '../comun/componentes.dart';
 
 /// Mapa con las tres capas: rutas del carro, contenedores comunes y puntos
 /// de reciclaje, más la ubicación del usuario.
-class MapaBase extends StatelessWidget {
+///
+/// Rendimiento: los marcadores de basureros y las líneas de rutas se arman
+/// una sola vez y se reutilizan mientras no cambien sus datos o filtros.
+class MapaBase extends StatefulWidget {
   const MapaBase({
     super.key,
     required this.controlador,
@@ -31,6 +34,49 @@ class MapaBase extends StatelessWidget {
   final ValueChanged<LatLng>? alTocarMapa;
 
   @override
+  State<MapaBase> createState() => _MapaBaseState();
+}
+
+class _MapaBaseState extends State<MapaBase> {
+  List<Contenedor>? _contenedoresOrigen;
+  List<Marker> _marcadoresBasura = const [];
+
+  Object? _claveRutas;
+  List<Polyline> _lineas = const [];
+
+  List<Marker> _basura(List<Contenedor> contenedores) {
+    if (!identical(contenedores, _contenedoresOrigen)) {
+      _contenedoresOrigen = contenedores;
+      _marcadoresBasura = [
+        for (final c in contenedores) Marker(point: c.ubicacion, width: 20, height: 20, child: const MarcadorBasura()),
+      ];
+    }
+    return _marcadoresBasura;
+  }
+
+  List<Polyline> _polilineas(List<Ruta> rutas, Ruta? activa, ColoresApp c) {
+    final clave = (rutas, activa, c.oscuro, c.turnoNoche);
+    if (clave != _claveRutas) {
+      _claveRutas = clave;
+      _lineas = [
+        for (final r in rutas)
+          for (final linea in r.lineas)
+            Polyline(
+              points: linea,
+              strokeWidth: identical(r, activa) ? 6 : 3,
+              color: c.colorTurno(r.turno).withValues(alpha: activa == null ? 0.85 : (identical(r, activa) ? 1 : 0.2)),
+              // El borde duplica el dibujo de cada línea: solo en la ruta resaltada.
+              borderStrokeWidth: identical(r, activa) ? 2.5 : 0,
+              borderColor: c.oscuro ? const Color(0xFF141C18) : Colors.white,
+              strokeCap: StrokeCap.round,
+              strokeJoin: StrokeJoin.round,
+            ),
+      ];
+    }
+    return _lineas;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final estado = context.watch<MapaEstado>();
     final ajustes = context.watch<Ajustes>();
@@ -44,57 +90,44 @@ class MapaBase extends StatelessWidget {
       EstiloMapa.oscuro => _matrizOscura,
       EstiloMapa.estandar => null,
     };
+    // El filtro va por baldosa: envolver toda la capa en ColorFiltered deja
+    // el mapa en blanco en la versión web.
+    final tiles = TileLayer(
+      urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      userAgentPackageName: 'com.miciudadlimpia.app',
+      maxZoom: 19,
+      keepBuffer: 3,
+      panBuffer: 1,
+      tileBuilder: filtroTiles == null
+          ? null
+          : (context, tile, _) => ColorFiltered(colorFilter: ColorFilter.matrix(filtroTiles), child: tile),
+    );
 
-    final rutas = estado.municipales?.rutas ?? const <Ruta>[];
     final activa = estado.rutaActiva;
+    final rutas = estado.capaRutas ? estado.rutasVisibles : (activa == null ? const <Ruta>[] : [activa]);
 
     return FlutterMap(
-      mapController: controlador,
+      mapController: widget.controlador,
       options: MapOptions(
-        initialCenter: centroInicial ?? estado.referencia,
-        initialZoom: zoomInicial,
+        initialCenter: widget.centroInicial ?? estado.referencia,
+        initialZoom: widget.zoomInicial,
         minZoom: 11,
         maxZoom: 19,
         backgroundColor: c.fondo,
         cameraConstraint: CameraConstraint.contain(
           bounds: LatLngBounds(const LatLng(-16.75, -68.30), const LatLng(-16.25, -67.90)),
         ),
-        onTap: alTocarMapa == null ? null : (_, punto) => alTocarMapa!(punto),
+        onTap: widget.alTocarMapa == null ? null : (_, punto) => widget.alTocarMapa!(punto),
       ),
       children: [
-        TileLayer(
-          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-          userAgentPackageName: 'com.miciudadlimpia.app',
-          maxZoom: 19,
-          tileBuilder: filtroTiles == null
-              ? null
-              : (context, tile, _) => ColorFiltered(colorFilter: ColorFilter.matrix(filtroTiles), child: tile),
-        ),
-        if (estado.capaRutas || activa != null)
-          PolylineLayer(
-            polylines: [
-              for (final r in rutas)
-                if (estado.capaRutas || identical(r, activa))
-                  for (final linea in r.lineas)
-                    Polyline(
-                      points: linea,
-                      strokeWidth: identical(r, activa) ? 6 : 3,
-                      color: c
-                          .colorTurno(r.turno)
-                          .withValues(alpha: activa == null ? 0.8 : (identical(r, activa) ? 1 : 0.2)),
-                      borderStrokeWidth: identical(r, activa) ? 2.5 : 1,
-                      borderColor: c.oscuro ? const Color(0xFF141C18) : Colors.white,
-                      strokeCap: StrokeCap.round,
-                      strokeJoin: StrokeJoin.round,
-                    ),
-            ],
-          ),
+        tiles,
+        if (rutas.isNotEmpty) PolylineLayer(polylines: _polilineas(rutas, activa, c), simplificationTolerance: 0.6),
         if (estado.capaContenedores && estado.municipales != null)
           MarkerClusterLayerWidget(
             options: MarkerClusterLayerOptions(
               maxClusterRadius: 90,
-              size: const Size(56, 30),
-              computeSize: (m) => Size(40 + '${m.length}'.length * 8.0, 30),
+              size: const Size(60, 30),
+              computeSize: (m) => Size(48 + '${m.length}'.length * 9.0, 30),
               disableClusteringAtZoom: 18,
               showPolygon: false,
               spiderfyCluster: false,
@@ -107,10 +140,7 @@ class MapaBase extends StatelessWidget {
                       centerMarker: Duration.zero,
                       spiderfy: Duration.zero,
                     ),
-              markers: [
-                for (final cont in estado.municipales!.contenedores)
-                  Marker(point: cont.ubicacion, width: 20, height: 20, child: const MarcadorBasura()),
-              ],
+              markers: _basura(estado.municipales!.contenedores),
               builder: (context, marcadores) => GrupoBasura(marcadores.length),
             ),
           ),
@@ -124,9 +154,9 @@ class MapaBase extends StatelessWidget {
                 child: _MarcadorTocable(
                   punto: p,
                   activo: estado.filtro.acepta(p.tipos),
-                  seleccionado: identical(p, puntoSeleccionado),
+                  seleccionado: identical(p, widget.puntoSeleccionado),
                   animar: animar,
-                  alTocar: () => alTocarPunto(p),
+                  alTocar: () => widget.alTocarPunto(p),
                 ),
               ),
             if (estado.ubicacion != null)
@@ -134,7 +164,7 @@ class MapaBase extends StatelessWidget {
           ],
         ),
         SimpleAttributionWidget(
-          source: const Text('© OpenStreetMap. Datos: GAMLP – SIT'),
+          source: const Text('OpenStreetMap. Datos: GAMLP – SIT'),
           backgroundColor: c.superficie.withValues(alpha: 0.85),
           alignment: Alignment.bottomRight,
         ),
@@ -173,7 +203,9 @@ class _MarcadorTocable extends StatelessWidget {
             scale: activo ? 1 : 0.75,
             duration: duracion,
             curve: Curves.easeOutBack,
-            child: MarcadorPunto(punto: punto, seleccionado: seleccionado),
+            child: RepaintBoundary(
+              child: MarcadorPunto(punto: punto, seleccionado: seleccionado),
+            ),
           ),
         ),
       ),

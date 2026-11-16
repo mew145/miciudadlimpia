@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/residuos.dart';
 import '../../core/tema/colores.dart';
+import '../../data/modelos.dart';
 import '../../estado/mapa_estado.dart';
 import '../comun/componentes.dart';
 
@@ -74,6 +75,55 @@ class _MenuCapas extends StatelessWidget {
               title: Text('Rutas del carro basurero', style: textos.titleSmall),
               subtitle: Text('Color según el turno: mañana, tarde o noche', style: textos.bodySmall),
             ),
+            if (estado.capaRutas) ...[
+              Text('Turno', style: textos.labelMedium),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final t in [Turno.manana, Turno.tarde, Turno.noche])
+                    FilterChip(
+                      selected: estado.turnos.contains(t),
+                      showCheckmark: false,
+                      avatar: Container(
+                        width: 16,
+                        height: 5,
+                        decoration: BoxDecoration(color: c.colorTurno(t), borderRadius: BorderRadius.circular(3)),
+                      ),
+                      label: Text(t.nombre),
+                      selectedColor: c.tinte,
+                      side: BorderSide(color: estado.turnos.contains(t) ? c.texto : c.linea),
+                      onSelected: (_) => estado.alternarTurno(t),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text('Servicio', style: textos.labelMedium),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final sv in ServicioRuta.values)
+                    FilterChip(
+                      selected: estado.servicios.contains(sv),
+                      showCheckmark: false,
+                      label: Text(sv.nombre),
+                      selectedColor: c.tinte,
+                      side: BorderSide(color: estado.servicios.contains(sv) ? c.texto : c.linea),
+                      onSelected: (_) => estado.alternarServicio(sv),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '${estado.rutasVisibles.length} de ${estado.municipales?.rutas.length ?? 0} rutas visibles. '
+                'Puerta a puerta: el carro recoge las bolsas de la acera. Contenedores: vacía los basureros de la calle.',
+                style: textos.bodySmall,
+              ),
+              const SizedBox(height: 6),
+            ],
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text('Puntos de reciclaje', style: textos.titleSmall),

@@ -117,14 +117,7 @@ class _PantallaRutasState extends State<PantallaRutas> with TickerProviderStateM
 
     final ancho = MediaQuery.sizeOf(context).width >= 900;
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          onPressed: () => context.pop(),
-          tooltip: 'Volver',
-          icon: const Icon(IconosRegular.caretLeft),
-        ),
-        title: const Text('Rutas del carro'),
-      ),
+      appBar: AppBar(automaticallyImplyLeading: false, title: const Text('Rutas del carro')),
       body: ancho
           ? Row(
               children: [

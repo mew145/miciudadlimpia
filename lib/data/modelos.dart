@@ -158,6 +158,16 @@ enum Turno {
   };
 }
 
+/// Tipo de servicio del carro: vaciar contenedores (carga lateral) o recoger
+/// las bolsas que se dejan en la acera (carga trasera, puerta a puerta).
+enum ServicioRuta {
+  contenedores('Vaciado de contenedores'),
+  puertaAPuerta('Recojo puerta a puerta');
+
+  const ServicioRuta(this.nombre);
+  final String nombre;
+}
+
 class Ruta {
   const Ruta({
     required this.servicio,
@@ -187,6 +197,9 @@ class Ruta {
         )
         .toList(),
   );
+
+  ServicioRuta get tipoServicio =>
+      servicio.toUpperCase().contains('LATERAL') ? ServicioRuta.contenedores : ServicioRuta.puertaAPuerta;
 
   /// "Sopocachi Bajo, San Jorge y Centro"; sin nombre, el servicio legible.
   String get titulo {

@@ -87,3 +87,14 @@ List<ResultadoBusqueda> buscar(String texto, Iterable<Zona> zonas, Iterable<Punt
 }
 
 String _titulo(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1).toLowerCase();
+
+/// Rutas cuyo turno y tipo de servicio están entre los elegidos.
+List<Ruta> filtrarRutas(Iterable<Ruta> rutas, {required Set<Turno> turnos, required Set<ServicioRuta> servicios}) =>
+    rutas.where((r) => turnos.contains(r.turno) && servicios.contains(r.tipoServicio)).toList();
+
+/// Puntos de la nube más los locales (municipales incluidos en la app) que aún
+/// no se cargaron a Firestore. Si un punto está en ambos, gana la nube.
+List<PuntoReciclaje> combinarPuntos(List<PuntoReciclaje> nube, List<PuntoReciclaje> locales) {
+  final ids = {for (final p in nube) p.id};
+  return [...nube, ...locales.where((p) => !ids.contains(p.id))];
+}

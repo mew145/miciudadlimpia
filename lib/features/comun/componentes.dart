@@ -121,7 +121,10 @@ class MarcadorPunto extends StatelessWidget {
                 fontSize: 11.5,
                 fontWeight: FontWeight.w700,
                 color: c.texto,
-                shadows: [for (var i = 0; i < 4; i++) Shadow(color: c.fondo, blurRadius: 3)],
+                shadows: [
+                  Shadow(color: c.fondo, blurRadius: 2),
+                  Shadow(color: c.fondo, blurRadius: 4),
+                ],
               ),
             ),
         ],
@@ -156,30 +159,36 @@ class GrupoBasura extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colores;
+    // FittedBox evita desbordes si el espacio del grupo queda justo.
     return Semantics(
       label: '$cantidad contenedores de basura común',
-      child: Container(
-        padding: const EdgeInsets.only(left: 7, right: 9),
-        decoration: BoxDecoration(
-          color: c.pizarra,
-          borderRadius: BorderRadius.circular(99),
-          border: Border.all(color: c.superficie, width: 2.5),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(IconosFill.trash, size: 13, color: c.sobrePizarra),
-            const SizedBox(width: 4),
-            Text(
-              '$cantidad',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: c.sobrePizarra,
-                fontFeatures: const [FontFeature.tabularFigures()],
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Container(
+          height: 30,
+          padding: const EdgeInsets.only(left: 7, right: 9),
+          decoration: BoxDecoration(
+            color: c.pizarra,
+            borderRadius: BorderRadius.circular(99),
+            border: Border.all(color: c.superficie, width: 2.5),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(IconosFill.trash, size: 13, color: c.sobrePizarra),
+              const SizedBox(width: 4),
+              Text(
+                '$cantidad',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  height: 1,
+                  color: c.sobrePizarra,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

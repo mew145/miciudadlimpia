@@ -32,7 +32,6 @@ class _PantallaMapaState extends State<PantallaMapa> with TickerProviderStateMix
   final _hoja = DraggableScrollableController();
   final _busqueda = TextEditingController();
   final _focoBusqueda = FocusNode();
-  final _scaffold = GlobalKey<ScaffoldState>();
   PuntoReciclaje? _seleccionado;
 
   @override
@@ -104,7 +103,7 @@ class _PantallaMapaState extends State<PantallaMapa> with TickerProviderStateMix
     return LayoutBuilder(
       builder: (context, medidas) {
         final ancho = medidas.maxWidth >= 900;
-        return Scaffold(key: _scaffold, drawer: const _MenuLateral(), body: ancho ? _escritorio() : _telefono());
+        return Scaffold(body: ancho ? _escritorio() : _telefono());
       },
     );
   }
@@ -156,12 +155,7 @@ class _PantallaMapaState extends State<PantallaMapa> with TickerProviderStateMix
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _BarraBusqueda(
-                controlador: _busqueda,
-                foco: _focoBusqueda,
-                alAbrirMenu: () => _scaffold.currentState?.openDrawer(),
-                alElegir: _irAResultado,
-              ),
+              _BarraBusqueda(controlador: _busqueda, foco: _focoBusqueda, alElegir: _irAResultado),
               if (!_focoBusqueda.hasFocus) ...[const SizedBox(height: 10), const _FilaFiltros()],
             ],
           ),
@@ -200,7 +194,6 @@ class _PantallaMapaState extends State<PantallaMapa> with TickerProviderStateMix
                   child: _BarraBusqueda(
                     controlador: _busqueda,
                     foco: _focoBusqueda,
-                    alAbrirMenu: () => _scaffold.currentState?.openDrawer(),
                     alElegir: _irAResultado,
                     plana: true,
                   ),
@@ -240,17 +233,10 @@ class _HojaInferior extends StatelessWidget {
 }
 
 class _BarraBusqueda extends StatelessWidget {
-  const _BarraBusqueda({
-    required this.controlador,
-    required this.foco,
-    required this.alAbrirMenu,
-    required this.alElegir,
-    this.plana = false,
-  });
+  const _BarraBusqueda({required this.controlador, required this.foco, required this.alElegir, this.plana = false});
 
   final TextEditingController controlador;
   final FocusNode foco;
-  final VoidCallback alAbrirMenu;
   final ValueChanged<ResultadoBusqueda> alElegir;
   final bool plana;
 
@@ -272,11 +258,7 @@ class _BarraBusqueda extends StatelessWidget {
           ),
           child: Row(
             children: [
-              IconButton(
-                onPressed: alAbrirMenu,
-                tooltip: 'Abrir menú',
-                icon: Icon(IconosRegular.list, color: c.texto),
-              ),
+              const Padding(padding: EdgeInsets.only(left: 6, right: 4), child: LogoApp(tamano: 34)),
               Expanded(
                 child: TextField(
                   controller: controlador,
@@ -427,57 +409,6 @@ class _ChipFiltro extends StatelessWidget {
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MenuLateral extends StatelessWidget {
-  const _MenuLateral();
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colores;
-    Widget opcion(IconData icono, String texto, String ruta) => ListTile(
-      leading: Icon(icono, color: c.texto),
-      title: Text(texto, style: Theme.of(context).textTheme.titleSmall),
-      minTileHeight: 52,
-      onTap: () {
-        Navigator.of(context).pop();
-        context.push(ruta);
-      },
-    );
-    return Drawer(
-      backgroundColor: c.superficie,
-      child: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-              child: Row(
-                children: [
-                  const LogoApp(tamano: 36),
-                  const SizedBox(width: 12),
-                  Text('Mi Ciudad Limpia', style: Theme.of(context).textTheme.titleLarge),
-                ],
-              ),
-            ),
-            opcion(IconosRegular.truck, 'Rutas del carro', '/rutas'),
-            opcion(IconosRegular.bookOpenText, 'Qué reciclar', '/guia'),
-            opcion(IconosRegular.mapPinPlus, 'Registrar un punto', '/punto-nuevo'),
-            opcion(IconosRegular.userCircle, 'Mi cuenta', '/cuenta'),
-            opcion(IconosRegular.gearSix, 'Ajustes', '/ajustes'),
-            const Divider(height: 24),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Text(
-                'Datos de contenedores, rutas y puntos verdes: Gobierno Autónomo Municipal de La Paz, SIT.',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ),
-          ],
         ),
       ),
     );

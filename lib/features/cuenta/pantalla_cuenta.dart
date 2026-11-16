@@ -17,12 +17,16 @@ class PantallaCuenta extends StatelessWidget {
     final sesion = context.watch<SesionEstado>();
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(
-          onPressed: () => context.canPop() ? context.pop() : context.go('/'),
-          tooltip: 'Volver',
-          icon: const Icon(IconosRegular.caretLeft),
-        ),
+        automaticallyImplyLeading: false,
         title: Text(sesion.conSesion ? 'Mi cuenta' : 'Iniciar sesión'),
+        actions: [
+          IconButton(
+            onPressed: () => context.push('/ajustes'),
+            tooltip: 'Ajustes',
+            icon: const Icon(IconosRegular.gearSix),
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: Center(
         child: ConstrainedBox(
@@ -125,11 +129,7 @@ class _AccesoState extends State<_Acceso> {
     try {
       await accion();
       if (!mounted) return;
-      if (widget.volverA != null) {
-        context.go(widget.volverA!);
-      } else if (context.canPop()) {
-        context.pop();
-      }
+      if (widget.volverA != null) context.go(widget.volverA!);
     } on ErrorSesion catch (e) {
       if (mounted) setState(() => _error = e.mensaje);
     } finally {

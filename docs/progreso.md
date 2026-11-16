@@ -31,3 +31,15 @@ Rama de trabajo: `desarrollo`. Maqueta aprobada: https://claude.ai/artifact/8ye2
 - Ruling: la carga de puntos municipales se hace desde el panel de admin dentro de la app, no con un script Node + clave de cuenta de servicio — evita manejar una clave privada — costo si está mal: requiere iniciar sesión como admin para cargar.
 - Ruling: los avisos push automáticos "tu punto fue aprobado" necesitan Cloud Functions (plan Blaze). En su lugar, aviso dentro de la app al abrirla (compara con el último estado guardado en el dispositivo) — costo si está mal: no llega con la app cerrada.
 - Ruling: avisos push en web requieren clave VAPID y no admiten temas desde el cliente; por ahora solo Android.
+
+## Fase 5 — Ajustes tras la primera prueba del usuario
+- Navegación fija: barra inferior (teléfono) y barra lateral de íconos (escritorio) con Mapa, Rutas, Qué reciclar y Cuenta. Se quitó el menú desplegable.
+- Ruling: se cambió "sin barra inferior que tape el mapa" del plan por una barra inferior fija — el usuario encontró poco intuitivo el menú desplegable — costo si está mal: 68 px menos de mapa en teléfono.
+- Filtro de rutas por turno y por servicio (puerta a puerta / vaciado de contenedores) en el menú de capas.
+- Rendimiento: marcadores de basureros y líneas de rutas en caché; sin borde en las rutas no resaltadas; sombras de texto más livianas.
+- Ruling: envolver toda la capa de baldosas en ColorFiltered no se verificó en web (las capturas sin GPU salían negras); se mantiene el filtro por baldosa, que sí se verificó.
+- Corrección: los puntos municipales desaparecían en cuanto Firestore tenía un punto aprobado; ahora se combinan (gana la nube si el id coincide).
+- Ruling: un punto municipal no se puede borrar del mapa solo desde Firestore mientras siga en assets — costo si está mal: hay que regenerar assets para quitarlo.
+- Corrección: los grupos de basureros desbordaban 0,2 px.
+- "Qué reciclar": buscador "¿Dónde va esto?" (34 objetos con sinónimos), 3 pasos, materiales desplegables con enlace al mapa filtrado y 5 videos verificados por oEmbed (La Paz Municipio, GAMLP, RedCicla Bolivia, Green Data, Ecovidrio).
+- `tool/generar_iconos.sh` regenera lib/core/iconos.dart.
