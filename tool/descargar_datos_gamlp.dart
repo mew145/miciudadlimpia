@@ -177,6 +177,6 @@ Future<void> main() async {
     'rutas': [...agruparRutas(rutas), ...agruparRutas(recorridos)],
   });
   await guardar('assets/data/zonas.json', {...meta, 'zonas': listaZonas});
-  await guardar('tool/datos/puntos_gamlp.json', {...meta, 'puntos': puntos});
+  await guardar('assets/data/puntos_gamlp.json', {...meta, 'puntos': puntos});
   stdout.writeln('Listo: ${comunes.length} contenedores comunes, ${puntos.length} puntos de reciclaje.');
 }
