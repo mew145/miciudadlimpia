@@ -1,0 +1,4 @@
+/// ID del cliente OAuth web del proyecto Firebase (no es secreto). Lo necesita
+/// el inicio de sesión con Google en Android para obtener el token de Firebase.
+/// Sale de android/app/google-services.json (oauth_client con client_type 3).
+const idClienteWeb = '82833221607-3g38a82ve0hno64p9hs91u05krrmkddc.apps.googleusercontent.com';

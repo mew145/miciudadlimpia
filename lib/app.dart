@@ -1,20 +1,38 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-
-import 'core/iconos.dart';
-
 import 'package:provider/provider.dart';
 
 import 'core/tema/colores.dart';
 import 'core/tema/tema.dart';
 import 'estado/ajustes.dart';
+import 'estado/sesion.dart';
+import 'features/admin/pantalla_admin.dart';
 import 'features/ajustes/pantalla_ajustes.dart';
+import 'features/cuenta/pantalla_cuenta.dart';
 import 'features/detalle/pantalla_detalle.dart';
 import 'features/guia/pantalla_guia.dart';
 import 'features/mapa/pantalla_mapa.dart';
+import 'features/puntos/pantalla_editar_punto.dart';
+import 'features/puntos/pantalla_mis_puntos.dart';
+import 'features/reportes/pantalla_reportar.dart';
 import 'features/rutas/pantalla_rutas.dart';
 
-final _router = GoRouter(
+/// Mensajes globales (por ejemplo, notificaciones recibidas con la app abierta).
+final mensajeroGlobal = GlobalKey<ScaffoldMessengerState>();
+
+/// Rutas que requieren sesión iniciada.
+const _protegidas = ['/punto-nuevo', '/editar', '/mis-puntos', '/reportar', '/admin'];
+
+GoRouter crearRouter(SesionEstado sesion) => GoRouter(
+  refreshListenable: sesion,
+  redirect: (context, estado) {
+    final ruta = estado.matchedLocation;
+    final protegida = _protegidas.any(ruta.startsWith);
+    if (protegida && !sesion.cargando && !sesion.conSesion) {
+      return '/cuenta?volver=${Uri.encodeComponent(estado.uri.toString())}';
+    }
+    return null;
+  },
   routes: [
     GoRoute(path: '/', builder: (_, _) => const PantallaMapa()),
     GoRoute(
@@ -24,12 +42,33 @@ final _router = GoRouter(
     GoRoute(path: '/rutas', builder: (_, _) => const PantallaRutas()),
     GoRoute(path: '/guia', builder: (_, _) => const PantallaGuia()),
     GoRoute(path: '/ajustes', builder: (_, _) => const PantallaAjustes()),
-    GoRoute(path: '/reportar', builder: (_, _) => const _ProximamenteConCuenta()),
+    GoRoute(
+      path: '/cuenta',
+      builder: (_, s) => PantallaCuenta(volverA: s.uri.queryParameters['volver']),
+    ),
+    GoRoute(path: '/mis-puntos', builder: (_, _) => const PantallaMisPuntos()),
+    GoRoute(path: '/punto-nuevo', builder: (_, _) => const PantallaEditarPunto()),
+    GoRoute(
+      path: '/editar/:id',
+      builder: (_, s) => PantallaEditarPunto(idPunto: s.pathParameters['id']),
+    ),
+    GoRoute(
+      path: '/reportar',
+      builder: (_, s) => PantallaReportar(idPunto: s.uri.queryParameters['punto']),
+    ),
+    GoRoute(path: '/admin', builder: (_, _) => const PantallaAdmin()),
   ],
 );
 
-class MiCiudadLimpiaApp extends StatelessWidget {
+class MiCiudadLimpiaApp extends StatefulWidget {
   const MiCiudadLimpiaApp({super.key});
+
+  @override
+  State<MiCiudadLimpiaApp> createState() => _MiCiudadLimpiaAppState();
+}
+
+class _MiCiudadLimpiaAppState extends State<MiCiudadLimpiaApp> {
+  late final GoRouter _router = crearRouter(context.read<SesionEstado>());
 
   @override
   Widget build(BuildContext context) {
@@ -39,6 +78,7 @@ class MiCiudadLimpiaApp extends StatelessWidget {
     return MaterialApp.router(
       title: 'Mi Ciudad Limpia',
       debugShowCheckedModeBanner: false,
+      scaffoldMessengerKey: mensajeroGlobal,
       theme: tema(false),
       darkTheme: tema(true),
       themeMode: ajustes.tema,
@@ -51,33 +91,6 @@ class MiCiudadLimpiaApp extends StatelessWidget {
           child: child!,
         );
       },
-    );
-  }
-}
-
-/// Reportar requiere cuenta; se habilita al conectar Firebase Authentication.
-class _ProximamenteConCuenta extends StatelessWidget {
-  const _ProximamenteConCuenta();
-
-  @override
-  Widget build(BuildContext context) {
-    final textos = Theme.of(context).textTheme;
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          onPressed: () => context.pop(),
-          tooltip: 'Volver',
-          icon: const Icon(IconosRegular.caretLeft),
-        ),
-        title: const Text('Reportar un problema'),
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Text(
-          'Para reportar un contenedor lleno o un punto cerrado necesitas iniciar sesión. El inicio de sesión se activa en la próxima versión.',
-          style: textos.bodyLarge,
-        ),
-      ),
     );
   }
 }

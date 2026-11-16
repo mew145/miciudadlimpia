@@ -466,6 +466,8 @@ class _MenuLateral extends StatelessWidget {
             ),
             opcion(IconosRegular.truck, 'Rutas del carro', '/rutas'),
             opcion(IconosRegular.bookOpenText, 'Qué reciclar', '/guia'),
+            opcion(IconosRegular.mapPinPlus, 'Registrar un punto', '/punto-nuevo'),
+            opcion(IconosRegular.userCircle, 'Mi cuenta', '/cuenta'),
             opcion(IconosRegular.gearSix, 'Ajustes', '/ajustes'),
             const Divider(height: 24),
             Padding(

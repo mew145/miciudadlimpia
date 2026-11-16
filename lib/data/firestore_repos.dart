@@ -1,0 +1,203 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/services.dart';
+import 'package:latlong2/latlong.dart';
+
+import 'firestore_conversion.dart';
+import 'modelos.dart';
+import 'repositorios.dart';
+
+final _db = FirebaseFirestore.instance;
+CollectionReference<Map<String, dynamic>> get _puntos => _db.collection('puntos_reciclaje');
+CollectionReference<Map<String, dynamic>> get _reportes => _db.collection('reportes');
+
+/// Puntos aprobados desde Firestore en tiempo real. Mientras no hay datos en
+/// la nube (primera carga, sin conexión o base vacía) muestra los puntos
+/// municipales incluidos en la app.
+class PuntosFirestore implements PuntosRepositorio {
+  PuntosFirestore(this._bundle);
+  final AssetBundle _bundle;
+
+  @override
+  Stream<List<PuntoReciclaje>> puntosAprobados() {
+    late final StreamController<List<PuntoReciclaje>> salida;
+    StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? sub;
+    var hayNube = false;
+    salida = StreamController(
+      onListen: () {
+        PuntosDesdeAssets.leer(_bundle).then((locales) {
+          if (!hayNube && !salida.isClosed) salida.add(locales);
+        });
+        sub = _puntos
+            .where('estado', isEqualTo: 'aprobado')
+            .snapshots()
+            .listen(
+              (snap) {
+                if (snap.docs.isEmpty) return;
+                hayNube = true;
+                salida.add([for (final d in snap.docs) puntoDesdeFirestore(d.id, d.data())]);
+              },
+              onError: (Object e) {
+                if (!hayNube) salida.addError(e);
+              },
+            );
+      },
+      onCancel: () => sub?.cancel(),
+    );
+    return salida.stream;
+  }
+
+  static Stream<List<PuntoReciclaje>> deUsuario(String uid) => _puntos
+      .where('creadoPor', isEqualTo: uid)
+      .snapshots()
+      .map(
+        (s) =>
+            [for (final d in s.docs) puntoDesdeFirestore(d.id, d.data())]
+              ..sort((a, b) => (b.actualizadoEn ?? DateTime(0)).compareTo(a.actualizadoEn ?? DateTime(0))),
+      );
+
+  static Stream<List<PuntoReciclaje>> pendientes() => _puntos
+      .where('estado', isEqualTo: 'pendiente')
+      .snapshots()
+      .map((s) => [for (final d in s.docs) puntoDesdeFirestore(d.id, d.data())]);
+
+  static Future<PuntoReciclaje?> leer(String id) async {
+    final d = await _puntos.doc(id).get();
+    return d.exists ? puntoDesdeFirestore(d.id, d.data()!) : null;
+  }
+
+  /// Crea o actualiza un punto registrado por un usuario: siempre vuelve a revisión.
+  static Future<void> guardarDeUsuario(PuntoReciclaje p, {required bool nuevo}) async {
+    final datos = puntoAFirestore(p)
+      ..['estado'] = 'pendiente'
+      ..['fuente'] = 'usuario'
+      ..['motivoRechazo'] = null
+      ..['actualizadoEn'] = FieldValue.serverTimestamp();
+    if (nuevo) {
+      datos['creadoEn'] = FieldValue.serverTimestamp();
+      await _puntos.add(datos);
+    } else {
+      await _puntos.doc(p.id).set(datos);
+    }
+  }
+
+  static Future<void> aprobar(String id, String adminUid) => _puntos.doc(id).update({
+    'estado': 'aprobado',
+    'motivoRechazo': null,
+    'revisadoPor': adminUid,
+    'actualizadoEn': FieldValue.serverTimestamp(),
+  });
+
+  static Future<void> rechazar(String id, String adminUid, String motivo) => _puntos.doc(id).update({
+    'estado': 'rechazado',
+    'motivoRechazo': motivo,
+    'revisadoPor': adminUid,
+    'actualizadoEn': FieldValue.serverTimestamp(),
+  });
+
+  static Future<void> eliminar(String id) => _puntos.doc(id).delete();
+
+  /// Carga (o actualiza) los puntos municipales incluidos en la app.
+  /// Usa el id de origen, así repetir la carga no duplica puntos.
+  static Future<int> importarMunicipales(List<PuntoReciclaje> puntos) async {
+    var lote = _db.batch();
+    var enLote = 0;
+    for (final p in puntos) {
+      final datos = puntoAFirestore(p)
+        ..['estado'] = 'aprobado'
+        ..['fuente'] = 'gamlp'
+        ..['actualizadoEn'] = p.actualizadoEn == null
+            ? FieldValue.serverTimestamp()
+            : Timestamp.fromDate(p.actualizadoEn!);
+      lote.set(_puntos.doc(p.id), datos, SetOptions(merge: true));
+      if (++enLote == 400) {
+        await lote.commit();
+        lote = _db.batch();
+        enLote = 0;
+      }
+    }
+    if (enLote > 0) await lote.commit();
+    return puntos.length;
+  }
+}
+
+enum TipoReporte {
+  contenedorLleno('contenedor_lleno', 'Contenedor lleno'),
+  contenedorDanado('contenedor_danado', 'Contenedor dañado'),
+  puntoCerrado('punto_cerrado', 'El punto está cerrado o ya no existe'),
+  otro('otro', 'Otro problema');
+
+  const TipoReporte(this.clave, this.nombre);
+  final String clave;
+  final String nombre;
+
+  static TipoReporte desdeClave(String? c) => values.firstWhere((t) => t.clave == c, orElse: () => otro);
+}
+
+class Reporte {
+  const Reporte({
+    required this.id,
+    required this.tipo,
+    required this.descripcion,
+    required this.ubicacion,
+    required this.abierto,
+    this.idPunto,
+    this.nombrePunto,
+    this.creadoEn,
+  });
+
+  final String id;
+  final TipoReporte tipo;
+  final String descripcion;
+  final LatLng ubicacion;
+  final bool abierto;
+  final String? idPunto;
+  final String? nombrePunto;
+  final DateTime? creadoEn;
+}
+
+class ReportesFirestore {
+  static Future<void> crear({
+    required String uid,
+    required TipoReporte tipo,
+    required String descripcion,
+    required LatLng ubicacion,
+    PuntoReciclaje? punto,
+  }) => _reportes.add({
+    'tipo': tipo.clave,
+    'descripcion': descripcion.trim(),
+    'ubicacion': GeoPoint(ubicacion.latitude, ubicacion.longitude),
+    'idPunto': punto?.id,
+    'nombrePunto': punto?.nombre,
+    'estado': 'abierto',
+    'creadoPor': uid,
+    'creadoEn': FieldValue.serverTimestamp(),
+  });
+
+  static Stream<List<Reporte>> abiertos() => _reportes.where('estado', isEqualTo: 'abierto').snapshots().map((s) {
+    final lista = [
+      for (final d in s.docs)
+        Reporte(
+          id: d.id,
+          tipo: TipoReporte.desdeClave(d['tipo'] as String?),
+          descripcion: d.data()['descripcion'] as String? ?? '',
+          ubicacion: () {
+            final g = d.data()['ubicacion'] as GeoPoint;
+            return LatLng(g.latitude, g.longitude);
+          }(),
+          abierto: true,
+          idPunto: d.data()['idPunto'] as String?,
+          nombrePunto: d.data()['nombrePunto'] as String?,
+          creadoEn: (d.data()['creadoEn'] as Timestamp?)?.toDate(),
+        ),
+    ];
+    return lista..sort((a, b) => (b.creadoEn ?? DateTime(0)).compareTo(a.creadoEn ?? DateTime(0)));
+  });
+
+  static Future<void> resolver(String id, String adminUid) => _reportes.doc(id).update({
+    'estado': 'resuelto',
+    'resueltoPor': adminUid,
+    'resueltoEn': FieldValue.serverTimestamp(),
+  });
+}

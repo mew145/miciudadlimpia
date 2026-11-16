@@ -27,3 +27,7 @@ Rama de trabajo: `desarrollo`. Maqueta aprobada: https://claude.ai/artifact/8ye2
 - `firestore.rules` con 20 pruebas en el emulador (`pruebas_reglas/`); verificadas contra reglas abiertas (14 fallan). Publicadas.
 - Ruling: el emulador exige Java 21; se descargó Temurin 21 portable en %LOCALAPPDATA%\Programs\Temurin — costo si está mal: ~200 MB en disco.
 - Ruling: sin índices compuestos; las listas propias y de admin se ordenan en el dispositivo — evita configurar índices — costo si está mal: más lento con miles de puntos.
+- App conectada: puntos aprobados en tiempo real desde Firestore (con respaldo de assets mientras la base está vacía o sin conexión), sesión con correo y Google, registro/edición de puntos (quedan pendientes), panel de admin (aprobar/rechazar, reportes, carga de puntos municipales), reportes, avisos FCM por tema `general` en Android.
+- Ruling: la carga de puntos municipales se hace desde el panel de admin dentro de la app, no con un script Node + clave de cuenta de servicio — evita manejar una clave privada — costo si está mal: requiere iniciar sesión como admin para cargar.
+- Ruling: los avisos push automáticos "tu punto fue aprobado" necesitan Cloud Functions (plan Blaze). En su lugar, aviso dentro de la app al abrirla (compara con el último estado guardado en el dispositivo) — costo si está mal: no llega con la app cerrada.
+- Ruling: avisos push en web requieren clave VAPID y no admiten temas desde el cliente; por ahora solo Android.

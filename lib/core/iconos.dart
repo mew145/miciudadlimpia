@@ -8,16 +8,29 @@ import 'package:flutter/widgets.dart';
 abstract final class IconosRegular {
   static const bookOpenText = IconData(0xe8f2, fontFamily: 'PhosphorRegular');
   static const caretLeft = IconData(0xe138, fontFamily: 'PhosphorRegular');
+  static const caretRight = IconData(0xe13a, fontFamily: 'PhosphorRegular');
+  static const check = IconData(0xe182, fontFamily: 'PhosphorRegular');
   static const circleNotch = IconData(0xeb44, fontFamily: 'PhosphorRegular');
   static const crosshairSimple = IconData(0xe1d8, fontFamily: 'PhosphorRegular');
+  static const eye = IconData(0xe220, fontFamily: 'PhosphorRegular');
+  static const eyeSlash = IconData(0xe224, fontFamily: 'PhosphorRegular');
   static const flag = IconData(0xe244, fontFamily: 'PhosphorRegular');
   static const gearSix = IconData(0xe272, fontFamily: 'PhosphorRegular');
   static const list = IconData(0xe2f0, fontFamily: 'PhosphorRegular');
+  static const listBullets = IconData(0xe2f2, fontFamily: 'PhosphorRegular');
   static const magnifyingGlass = IconData(0xe30c, fontFamily: 'PhosphorRegular');
   static const mapPin = IconData(0xe316, fontFamily: 'PhosphorRegular');
+  static const mapPinPlus = IconData(0xe314, fontFamily: 'PhosphorRegular');
+  static const pencilSimple = IconData(0xe3b4, fontFamily: 'PhosphorRegular');
+  static const plus = IconData(0xe3d4, fontFamily: 'PhosphorRegular');
   static const shareNetwork = IconData(0xe408, fontFamily: 'PhosphorRegular');
+  static const shieldCheck = IconData(0xe40c, fontFamily: 'PhosphorRegular');
+  static const signOut = IconData(0xe42a, fontFamily: 'PhosphorRegular');
   static const stack = IconData(0xe466, fontFamily: 'PhosphorRegular');
+  static const trash = IconData(0xe4a6, fontFamily: 'PhosphorRegular');
   static const truck = IconData(0xe4b4, fontFamily: 'PhosphorRegular');
+  static const uploadSimple = IconData(0xe4c0, fontFamily: 'PhosphorRegular');
+  static const userCircle = IconData(0xe4c4, fontFamily: 'PhosphorRegular');
   static const wifiSlash = IconData(0xe4f2, fontFamily: 'PhosphorRegular');
   static const x = IconData(0xe4f6, fontFamily: 'PhosphorRegular');
 }
@@ -31,6 +44,7 @@ abstract final class IconosFill {
   static const deviceMobile = IconData(0xe1e0, fontFamily: 'PhosphorFill');
   static const dotsThreeCircle = IconData(0xe200, fontFamily: 'PhosphorFill');
   static const drop = IconData(0xe210, fontFamily: 'PhosphorFill');
+  static const googleLogo = IconData(0xe292, fontFamily: 'PhosphorFill');
   static const lightbulb = IconData(0xe2dc, fontFamily: 'PhosphorFill');
   static const mapPin = IconData(0xe316, fontFamily: 'PhosphorFill');
   static const navigationArrow = IconData(0xeade, fontFamily: 'PhosphorFill');
