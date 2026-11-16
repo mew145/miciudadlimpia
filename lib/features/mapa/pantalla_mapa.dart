@@ -355,7 +355,7 @@ class _FilaFiltros extends StatelessWidget {
     ];
     if (envolver) return Wrap(spacing: 6, runSpacing: 6, children: chips);
     return SizedBox(
-      height: 42,
+      height: 48,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         clipBehavior: Clip.none,
@@ -389,7 +389,7 @@ class _ChipFiltro extends StatelessWidget {
           onTap: alElegir,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
-            height: plano ? 38 : 42,
+            height: 48,
             padding: EdgeInsets.only(left: rep == null ? 14 : 7, right: 14),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),

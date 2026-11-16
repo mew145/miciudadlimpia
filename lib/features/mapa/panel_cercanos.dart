@@ -138,7 +138,7 @@ class _AccesoRapido extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           onTap: alTocar,
           child: SizedBox(
-            height: 46,
+            height: 48,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [

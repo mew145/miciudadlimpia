@@ -30,10 +30,14 @@ class PantallaAjustes extends StatelessWidget {
             padding: const EdgeInsets.only(left: 4, bottom: 8),
             child: Text(titulo, style: textos.titleSmall?.copyWith(color: c.textoSuave)),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            decoration: BoxDecoration(color: c.superficie, borderRadius: BorderRadius.circular(18)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: hijos),
+          // Material (no un fondo pintado) para que se vea el efecto al tocar.
+          Material(
+            color: c.superficie,
+            borderRadius: BorderRadius.circular(18),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: hijos),
+            ),
           ),
         ],
       ),
@@ -246,7 +250,7 @@ class _Segmentos<T> extends StatelessWidget {
                   onTap: () => cambiar(e.key),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 180),
-                    height: 40,
+                    height: 48,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: e.key == valor ? c.superficie : Colors.transparent,

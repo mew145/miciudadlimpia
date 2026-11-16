@@ -21,13 +21,8 @@ Ruta _ruta(String codigo, Turno turno) => Ruta(
   lineas: const [],
 );
 
-PuntoReciclaje _punto(String id, CategoriaPunto cat) => PuntoReciclaje(
-  id: id,
-  nombre: id,
-  categoria: cat,
-  ubicacion: centroLaPaz,
-  tipos: const {TipoResiduo.plastico},
-);
+PuntoReciclaje _punto(String id, CategoriaPunto cat) =>
+    PuntoReciclaje(id: id, nombre: id, categoria: cat, ubicacion: centroLaPaz, tipos: const {TipoResiduo.plastico});
 
 Future<MapaEstado> _estado() async {
   SharedPreferences.setMockInitialValues({});
