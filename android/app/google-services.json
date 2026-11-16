@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "82833221607",
+    "project_id": "mi-ciudad-limpia",
+    "storage_bucket": "mi-ciudad-limpia.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:82833221607:android:c3156cfe7f2501b9cabf42",
+        "android_client_info": {
+          "package_name": "com.miciudadlimpia.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "82833221607-26g910cb33mk7hhen1cavfve2ra94k5p.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.miciudadlimpia.app",
+            "certificate_hash": "66f5daf9d8c15a18a746a07476b1ad32daa1a984"
+          }
+        },
+        {
+          "client_id": "82833221607-3g38a82ve0hno64p9hs91u05krrmkddc.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDWTw_f_i8toAO8uj-ZCTiZTdk35Pbxi6E"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "82833221607-3g38a82ve0hno64p9hs91u05krrmkddc.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

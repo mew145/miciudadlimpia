@@ -21,3 +21,9 @@ Rama de trabajo: `desarrollo`. Maqueta aprobada: https://claude.ai/artifact/8ye2
 - Ruling: capas del mapa en hoja inferior modal en vez de menú flotante de la maqueta — más accesible en teléfono — costo si está mal: diferencia visual menor.
 - Ruling: los puntos municipales se leen de assets hasta conectar Firestore.
 - Nota TDD: en `consultas.dart` prueba e implementación se escribieron juntas (no se vio fallar primero).
+
+## Fase 4 — Firebase
+- Proyecto `mi-ciudad-limpia` (Spark). Apps Android (`com.miciudadlimpia.app`, SHA-1/256 de depuración registrados) y web.
+- `firestore.rules` con 20 pruebas en el emulador (`pruebas_reglas/`); verificadas contra reglas abiertas (14 fallan). Publicadas.
+- Ruling: el emulador exige Java 21; se descargó Temurin 21 portable en %LOCALAPPDATA%\Programs\Temurin — costo si está mal: ~200 MB en disco.
+- Ruling: sin índices compuestos; las listas propias y de admin se ordenan en el dispositivo — evita configurar índices — costo si está mal: más lento con miles de puntos.

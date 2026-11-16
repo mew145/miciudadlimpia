@@ -1,0 +1,95 @@
+rules_version = '2';
+
+// Reglas de seguridad de Mi Ciudad Limpia.
+// - Cualquiera (sin sesión) ve los puntos aprobados.
+// - Un usuario con sesión registra puntos que quedan "pendiente" hasta que
+//   un administrador los aprueba; puede editar o borrar solo los suyos.
+// - El rol de administrador se asigna a mano en la consola de Firebase
+//   (campo rol = "admin" en usuarios/{uid}); nadie puede dárselo desde la app.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function conSesion() {
+      return request.auth != null;
+    }
+
+    function uid() {
+      return request.auth.uid;
+    }
+
+    function esAdmin() {
+      return conSesion()
+        && exists(/databases/$(database)/documents/usuarios/$(uid()))
+        && get(/databases/$(database)/documents/usuarios/$(uid())).data.rol == 'admin';
+    }
+
+    function textoValido(valor, minimo, maximo) {
+      return valor is string && valor.size() >= minimo && valor.size() <= maximo;
+    }
+
+    function puntoValido(d) {
+      return textoValido(d.nombre, 3, 80)
+        && d.ubicacion is latlng
+        && d.tiposResiduo is list
+        && d.tiposResiduo.size() >= 1
+        && d.tiposResiduo.size() <= 10
+        && d.categoria in ['punto_verde', 'isla_verde', 'contenedor_diferenciado', 'centro_acopio', 'otro']
+        && (!('direccion' in d) || d.direccion == null || textoValido(d.direccion, 0, 160))
+        && (!('horarioTexto' in d) || d.horarioTexto == null || textoValido(d.horarioTexto, 0, 200));
+    }
+
+    match /usuarios/{id} {
+      allow read: if conSesion() && (uid() == id || esAdmin());
+
+      // Al registrarse siempre se crea con rol "usuario".
+      allow create: if conSesion() && uid() == id
+        && request.resource.data.rol == 'usuario'
+        && request.resource.data.tipo in ['ciudadano', 'institucion']
+        && textoValido(request.resource.data.nombre, 2, 80)
+        && request.resource.data.keys().hasOnly(['nombre', 'correo', 'tipo', 'rol', 'preferencias', 'creadoEn']);
+
+      // El dueño cambia su nombre, tipo o preferencias, nunca su rol.
+      allow update: if conSesion() && uid() == id
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['rol', 'correo', 'creadoEn']);
+    }
+
+    match /puntos_reciclaje/{id} {
+      allow read: if resource.data.estado == 'aprobado'
+        || (conSesion() && (resource.data.creadoPor == uid() || esAdmin()));
+
+      allow create: if esAdmin()
+        || (conSesion()
+          && request.resource.data.creadoPor == uid()
+          && request.resource.data.estado == 'pendiente'
+          && request.resource.data.fuente == 'usuario'
+          && puntoValido(request.resource.data));
+
+      // El autor edita su punto y vuelve a revisión; el admin puede todo.
+      allow update: if esAdmin()
+        || (conSesion()
+          && resource.data.creadoPor == uid()
+          && request.resource.data.creadoPor == uid()
+          && request.resource.data.estado == 'pendiente'
+          && request.resource.data.fuente == 'usuario'
+          && puntoValido(request.resource.data));
+
+      allow delete: if esAdmin() || (conSesion() && resource.data.creadoPor == uid());
+    }
+
+    match /reportes/{id} {
+      allow create: if conSesion()
+        && request.resource.data.creadoPor == uid()
+        && request.resource.data.estado == 'abierto'
+        && request.resource.data.tipo in ['contenedor_lleno', 'contenedor_danado', 'punto_cerrado', 'otro']
+        && textoValido(request.resource.data.descripcion, 0, 500)
+        && request.resource.data.ubicacion is latlng;
+
+      allow read: if esAdmin() || (conSesion() && resource.data.creadoPor == uid());
+
+      allow update: if esAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'resueltoEn', 'resueltoPor']);
+
+      allow delete: if esAdmin();
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "pruebas-reglas-mi-ciudad-limpia",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test reglas.test.mjs"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.3.0"
+  }
+}
