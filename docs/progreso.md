@@ -61,4 +61,4 @@ Rama de trabajo: `desarrollo`. Maqueta aprobada: https://claude.ai/artifact/8ye2
 - Firma de la versión final: clave en %USERPROFILE%\.android\mi_ciudad_limpia\upload-keystore.jks, contraseñas en android/key.properties (ambos fuera de git). SHA-1/256 de la versión final registrados en Firebase.
 - Ruling: la clave de firma vive fuera del repositorio — si se pierde no se pueden publicar actualizaciones con la misma firma — costo si está mal: hay que respaldarla a mano.
 - Accesibilidad: test/accesibilidad_test.dart (toques de 48 px, etiquetas, contraste WCAG AA) en Qué reciclar, Ajustes y Cerca de ti, claro y oscuro.
-- Avisos web: falta la clave VAPID en lib/core/config.dart (paso del usuario en la consola).
+- Avisos web activos con clave VAPID (lib/core/config.dart). Web republicada.

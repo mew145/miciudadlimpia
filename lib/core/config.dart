@@ -6,4 +6,4 @@ const idClienteWeb = '82833221607-3g38a82ve0hno64p9hs91u05krrmkddc.apps.googleus
 /// Clave pública VAPID para avisos web (Firebase Console > Configuración del
 /// proyecto > Cloud Messaging > Certificados push web). No es secreta.
 /// Vacía = los avisos web quedan desactivados.
-const claveVapidWeb = '';
+const claveVapidWeb = 'BDxOftprCCMkvLTM2P4vhDNeQAsi9CXzf2TdTHjrTGNfWUvMZrPr_8fPa_mouF7W6swO7vomDPIrgAPDpVTvtHM';
