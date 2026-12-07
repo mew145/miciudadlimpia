@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/iconos.dart';
@@ -20,7 +19,13 @@ class PantallaAdmin extends StatelessWidget {
     final sesion = context.watch<SesionEstado>();
     if (!sesion.esAdmin) {
       return Scaffold(
-        appBar: AppBar(),
+        appBar: AppBar(
+          leading: IconButton(
+            onPressed: () => volverOIrAlMapa(context),
+            tooltip: 'Volver',
+            icon: const Icon(IconosRegular.caretLeft),
+          ),
+        ),
         body: const Padding(padding: EdgeInsets.all(20), child: Text('Esta sección es solo para administradores.')),
       );
     }
@@ -29,7 +34,7 @@ class PantallaAdmin extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           leading: IconButton(
-            onPressed: () => context.pop(),
+            onPressed: () => volverOIrAlMapa(context),
             tooltip: 'Volver',
             icon: const Icon(IconosRegular.caretLeft),
           ),

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/iconos.dart';
 
@@ -145,13 +148,20 @@ class MarcadorBasura extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colores;
-    return Container(
-      decoration: BoxDecoration(
-        color: c.pizarra,
-        shape: BoxShape.circle,
-        border: Border.all(color: c.superficie, width: 2),
+    return LayoutBuilder(
+      // El ícono crece con el marcador (20 px en el mapa, más grande en listas).
+      builder: (context, medidas) => Container(
+        decoration: BoxDecoration(
+          color: c.pizarra,
+          shape: BoxShape.circle,
+          border: Border.all(color: c.superficie, width: 2),
+        ),
+        child: Icon(
+          IconosFill.trash,
+          size: medidas.maxWidth.isFinite ? medidas.maxWidth * 0.5 : 10,
+          color: c.sobrePizarra,
+        ),
       ),
-      child: Icon(IconosFill.trash, size: 10, color: c.sobrePizarra),
     );
   }
 }
@@ -264,5 +274,79 @@ class IconoCategoria extends StatelessWidget {
         color: esPv ? c.sobrePrimario : (esIsla ? c.primarioTexto : c.textoSuave),
       ),
     );
+  }
+}
+
+/// Abre la app de mapas con la ruta a pie hasta [destino].
+Future<void> abrirComoLlegar(BuildContext context, LatLng destino) async {
+  final url = Uri.parse(
+    'https://www.google.com/maps/dir/?api=1&destination=${destino.latitude},${destino.longitude}&travelmode=walking',
+  );
+  if (!await launchUrl(url, mode: LaunchMode.externalApplication) && context.mounted) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('No hay una app de mapas para abrir la ruta.')));
+  }
+}
+
+/// Control segmentado propio, en el estilo de la guía.
+class Segmentos<T> extends StatelessWidget {
+  const Segmentos({super.key, required this.valor, required this.opciones, required this.cambiar});
+  final T valor;
+  final Map<T, String> opciones;
+  final ValueChanged<T> cambiar;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colores;
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(color: c.fondo, borderRadius: BorderRadius.circular(12)),
+      child: Row(
+        children: [
+          for (final e in opciones.entries)
+            Expanded(
+              child: Semantics(
+                selected: e.key == valor,
+                button: true,
+                child: GestureDetector(
+                  onTap: () => cambiar(e.key),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    height: 48,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: e.key == valor ? c.superficie : Colors.transparent,
+                      borderRadius: BorderRadius.circular(9),
+                      boxShadow: e.key == valor
+                          ? [BoxShadow(color: c.sombra, blurRadius: 3, offset: const Offset(0, 1))]
+                          : null,
+                    ),
+                    child: Text(
+                      e.value,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: e.key == valor ? c.texto : c.textoSuave,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Vuelve a la pantalla anterior; si se llegó por un enlace directo y no hay
+/// historial, va al mapa en vez de fallar.
+void volverOIrAlMapa(BuildContext context) {
+  if (context.canPop()) {
+    context.pop();
+  } else {
+    context.go('/');
   }
 }

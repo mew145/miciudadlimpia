@@ -5,6 +5,7 @@ import 'package:flutter/painting.dart' show Color;
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../core/geo.dart';
 import '../core/residuos.dart';
 import '../core/tema/colores.dart' show paletaRutas;
 import '../data/consultas.dart';
@@ -20,8 +21,8 @@ const centroLaPaz = LatLng(-16.4957, -68.1335);
 class MapaEstado extends ChangeNotifier {
   MapaEstado({required this.ajustes, required this.repositorio, required Future<DatosMunicipales> datos}) {
     filtro = ajustes.filtroInicial;
-    capaContenedores = ajustes.capaContenedores;
-    turnos = ajustes.capaRutas ? Turno.values.toSet() : <Turno>{};
+    capaBasureros = ajustes.capaBasureros;
+    capaRutasCerca = ajustes.capaRutasCerca;
     datos
         .then((d) {
           municipales = d;
@@ -59,7 +60,69 @@ class MapaEstado extends ChangeNotifier {
   String? errorPuntos;
 
   late FiltroResiduo filtro;
-  late bool capaContenedores;
+
+  /// Capas del mapa. Lo principal (basureros y rutas cerca) según Ajustes.
+  late bool capaBasureros;
+  late bool capaRutasCerca;
+  bool capaReciclaje = true;
+
+  void alternarBasureros() {
+    capaBasureros = !capaBasureros;
+    notifyListeners();
+  }
+
+  void alternarRutasCerca() {
+    capaRutasCerca = !capaRutasCerca;
+    _rutasVisibles = null;
+    notifyListeners();
+  }
+
+  void alternarReciclaje() {
+    capaReciclaje = !capaReciclaje;
+    notifyListeners();
+  }
+
+  /// Desde la pestaña Reciclaje: muestra en el mapa los puntos de un material.
+  void verReciclajeEnMapa(FiltroResiduo f) {
+    filtro = f;
+    capaReciclaje = true;
+    notifyListeners();
+  }
+
+  /// Basurero por su posición en los datos municipales (id de /basurero/:id).
+  Contenedor? contenedor(int indice) {
+    final lista = municipales?.contenedores;
+    if (lista == null || indice < 0 || indice >= lista.length) return null;
+    return lista[indice];
+  }
+
+  /// Radio de "el carro pasa por aquí".
+  static const radioRutasCerca = 200.0;
+
+  Object? _claveCerca;
+  List<ContenedorCercano> _basurerosCercanos = const [];
+  List<RutaCercana> _rutasPorAqui = const [];
+
+  void _calcularCerca() {
+    final clave = (referencia, municipales);
+    if (clave == _claveCerca) return;
+    _claveCerca = clave;
+    final d = municipales;
+    _basurerosCercanos = d == null ? const [] : contenedoresCercanos(d.contenedores, referencia);
+    _rutasPorAqui = d == null ? const [] : rutasCercanas(d.rutas, referencia, radioMetros: radioRutasCerca);
+  }
+
+  /// Los 3 basureros más cercanos a la ubicación (o al centro).
+  List<ContenedorCercano> get basurerosCercanos {
+    _calcularCerca();
+    return _basurerosCercanos;
+  }
+
+  /// Rutas que pasan a [radioRutasCerca] o menos de la ubicación (o del centro).
+  List<RutaCercana> get rutasPorAqui {
+    _calcularCerca();
+    return _rutasPorAqui;
+  }
 
   /// Tipos de punto de reciclaje visibles. "Centro de acopio" agrupa también "otro".
   Set<CategoriaPunto> categorias = {
@@ -88,8 +151,8 @@ class MapaEstado extends ChangeNotifier {
   /// Ruta resaltada en el mapa (pantalla de rutas cercanas).
   Ruta? rutaActiva;
 
-  /// Filtros de la capa de rutas.
-  late Set<Turno> turnos;
+  /// Filtros de la capa de rutas (turnos completos, desde el menú de capas).
+  Set<Turno> turnos = {};
   Set<ServicioRuta> servicios = ServicioRuta.values.toSet();
   List<Ruta>? _rutasVisibles;
 
@@ -107,6 +170,14 @@ class MapaEstado extends ChangeNotifier {
   void ocultarRutas() {
     turnos = {};
     rutasFijadas = {};
+    capaRutasCerca = false;
+    _rutasVisibles = null;
+    notifyListeners();
+  }
+
+  /// "Ninguna" en la lista de rutas por zona: suelta solo las rutas con nombre.
+  void soltarTodasConNombre() {
+    rutasFijadas = {...rutasFijadas}..removeAll(rutasConNombre);
     _rutasVisibles = null;
     notifyListeners();
   }
@@ -132,13 +203,24 @@ class MapaEstado extends ChangeNotifier {
   }
 
   /// Hay alguna ruta para dibujar.
-  bool get capaRutas => turnos.isNotEmpty || rutasFijadas.isNotEmpty;
+  bool get capaRutas => rutasVisibles.isNotEmpty;
 
-  /// Rutas que pasan los filtros más las fijadas; se recalcula solo cuando cambian.
-  List<Ruta> get rutasVisibles => _rutasVisibles ??= [
-    ...filtrarRutas(municipales?.rutas ?? const [], turnos: turnos, servicios: servicios),
-    ...rutasFijadas.where((r) => !turnos.contains(r.turno) || !servicios.contains(r.tipoServicio)),
-  ];
+  Object? _claveVisibles;
+
+  /// Rutas que pasan los filtros, las fijadas y (con la capa encendida) las
+  /// que pasan cerca, sin repetir; se recalcula solo cuando cambian.
+  List<Ruta> get rutasVisibles {
+    final cerca = capaRutasCerca ? rutasPorAqui : const <RutaCercana>[];
+    if (!identical(_claveVisibles, cerca)) {
+      _claveVisibles = cerca;
+      _rutasVisibles = null;
+    }
+    return _rutasVisibles ??= {
+      ...filtrarRutas(municipales?.rutas ?? const [], turnos: turnos, servicios: servicios),
+      ...rutasFijadas,
+      for (final rc in cerca) rc.ruta,
+    }.toList();
+  }
 
   void alternarTurno(Turno t) {
     turnos = {...turnos}..toggle(t);
@@ -152,7 +234,36 @@ class MapaEstado extends ChangeNotifier {
     notifyListeners();
   }
 
-  LatLng get referencia => ubicacion ?? centroLaPaz;
+  /// Lugar elegido al buscar una zona o con "Buscar en esta zona".
+  LatLng? lugarElegido;
+  String? nombreLugar;
+
+  /// Desde dónde se calcula lo "cercano": el lugar elegido, si no la
+  /// ubicación del usuario, si no el centro de La Paz.
+  LatLng get referencia => lugarElegido ?? ubicacion ?? centroLaPaz;
+
+  /// Punto de partida real para distancias "de ti" en los detalles.
+  LatLng get origenUsuario => ubicacion ?? centroLaPaz;
+
+  String get tituloCerca => lugarElegido != null
+      ? (nombreLugar == null ? 'Cerca de esta zona' : 'Cerca de $nombreLugar')
+      : (ubicacion != null ? 'Cerca de ti' : 'Cerca del centro');
+
+  void elegirLugar(LatLng lugar, {String? nombre}) {
+    lugarElegido = lugar;
+    nombreLugar = nombre;
+    notifyListeners();
+  }
+
+  void olvidarLugar() {
+    if (lugarElegido == null) return;
+    lugarElegido = null;
+    nombreLugar = null;
+    notifyListeners();
+  }
+
+  /// El mapa se alejó lo suficiente como para ofrecer "Buscar en esta zona".
+  bool lejosDeReferencia(LatLng centroMapa) => distanciaMetros(centroMapa, referencia) > 300;
 
   List<PuntoCercano> get cercanos =>
       puntosCercanos(puntosVisibles, referencia, radioMetros: ajustes.radioCercanos.toDouble(), filtro: filtro);
@@ -162,11 +273,6 @@ class MapaEstado extends ChangeNotifier {
 
   void elegirFiltro(FiltroResiduo f) {
     filtro = f;
-    notifyListeners();
-  }
-
-  void alternarContenedores() {
-    capaContenedores = !capaContenedores;
     notifyListeners();
   }
 

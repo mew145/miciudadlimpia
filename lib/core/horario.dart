@@ -115,6 +115,24 @@ List<String> resumenHorario(List<FranjaHorario> franjas, {bool hora24 = true}) {
   return lineas;
 }
 
+/// Mensaje para el formulario si el horario no es válido; null si está bien.
+String? errorFranjas(List<FranjaHorario> franjas) {
+  for (final f in franjas) {
+    if (f.dias.isEmpty) return 'Revisa el horario: elige los días de cada tramo.';
+    if (f.abreMin >= f.cierraMin) return 'Revisa el horario: la hora de cierre debe ser posterior a la de apertura.';
+  }
+  for (var i = 0; i < franjas.length; i++) {
+    for (var j = i + 1; j < franjas.length; j++) {
+      final a = franjas[i], b = franjas[j];
+      final mismoDia = a.dias.any(b.dias.contains);
+      if (mismoDia && a.abreMin < b.cierraMin && b.abreMin < a.cierraMin) {
+        return 'Revisa el horario: dos tramos se cruzan el mismo día.';
+      }
+    }
+  }
+  return null;
+}
+
 List<FranjaHorario> _franjasDelDia(List<FranjaHorario> franjas, int dia) =>
     franjas.where((f) => f.dias.contains(dia)).toList()..sort((a, b) => a.abreMin.compareTo(b.abreMin));
 

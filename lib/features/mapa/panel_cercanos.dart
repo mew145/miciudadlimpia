@@ -16,8 +16,7 @@ import '../../estado/ajustes.dart';
 import '../../estado/mapa_estado.dart';
 import '../comun/componentes.dart';
 
-/// Lista "Cerca de ti" con accesos rápidos. Va en la hoja inferior del
-/// teléfono o en la barra lateral de escritorio.
+/// Puntos de reciclaje cercanos con filtro por material (pestaña Reciclaje).
 class PanelCercanos extends StatelessWidget {
   const PanelCercanos({super.key, required this.scroll, required this.alElegir, this.conAsa = false});
   final ScrollController scroll;
@@ -55,12 +54,7 @@ class PanelCercanos extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.baseline,
                   textBaseline: TextBaseline.alphabetic,
                   children: [
-                    Expanded(
-                      child: Text(
-                        estado.ubicacion == null ? 'Cerca del centro' : 'Cerca de ti',
-                        style: textos.titleLarge,
-                      ),
-                    ),
+                    Expanded(child: Text(estado.tituloCerca, style: textos.titleLarge)),
                     Text('Radio de $radio', style: textos.bodySmall),
                   ],
                 ),
@@ -70,19 +64,23 @@ class PanelCercanos extends StatelessWidget {
                 child: Row(
                   children: [
                     _AccesoRapido(
+                      icono: IconosRegular.mapTrifold,
+                      texto: 'Ver en el mapa',
+                      alTocar: () {
+                        estado.verReciclajeEnMapa(estado.filtro);
+                        context.go('/');
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                    _AccesoRapido(
                       icono: IconosRegular.mapPinPlus,
                       texto: 'Registrar punto',
                       alTocar: () => context.push('/punto-nuevo'),
                     ),
-                    const SizedBox(width: 8),
-                    _AccesoRapido(
-                      icono: IconosRegular.flag,
-                      texto: 'Reportar',
-                      alTocar: () => context.push('/reportar'),
-                    ),
                   ],
                 ),
               ),
+              const _FiltrosMaterial(),
               if (estado.errorPuntos != null) _Aviso(icono: IconosRegular.wifiSlash, texto: estado.errorPuntos!),
             ],
           ),
@@ -297,5 +295,37 @@ class _EsqueletoLista extends StatelessWidget {
     );
     if (!context.read<Ajustes>().animar(context)) return filas;
     return filas.animate(onPlay: (a) => a.repeat(reverse: true)).fade(begin: 0.55, end: 1, duration: 700.ms);
+  }
+}
+
+/// Chips de material: filtran la lista (y el mapa, al tocar "Ver en el mapa").
+class _FiltrosMaterial extends StatelessWidget {
+  const _FiltrosMaterial();
+
+  @override
+  Widget build(BuildContext context) {
+    final estado = context.watch<MapaEstado>();
+    final c = context.colores;
+    return SizedBox(
+      height: 56,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+        itemCount: FiltroResiduo.values.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, i) {
+          final f = FiltroResiduo.values[i];
+          final activo = estado.filtro == f;
+          return FilterChip(
+            selected: activo,
+            showCheckmark: false,
+            avatar: f.representante == null ? null : IconoResiduo(f.representante!, tamano: 22),
+            label: Text(f.nombre),
+            side: BorderSide(color: activo ? c.texto : c.linea, width: activo ? 1.5 : 1),
+            onSelected: (_) => estado.elegirFiltro(f),
+          );
+        },
+      ),
+    );
   }
 }

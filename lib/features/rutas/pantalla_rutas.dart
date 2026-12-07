@@ -75,6 +75,8 @@ class _PantallaRutasState extends State<PantallaRutas> with TickerProviderStateM
     }
     final lugar = _origenElegido != null
         ? 'del lugar que marcaste'
+        : estado.lugarElegido != null
+        ? 'de ${estado.nombreLugar ?? 'la zona elegida'}'
         : (estado.ubicacion != null ? 'de tu ubicación' : 'del centro de la ciudad');
 
     final lista = ListView(
@@ -126,7 +128,7 @@ class _PantallaRutasState extends State<PantallaRutas> with TickerProviderStateM
 
     final ancho = MediaQuery.sizeOf(context).width >= 900;
     return Scaffold(
-      appBar: AppBar(automaticallyImplyLeading: false, title: const Text('Rutas del carro')),
+      appBar: AppBar(automaticallyImplyLeading: false, title: const Text('Recolección')),
       body: ancho
           ? Row(
               children: [

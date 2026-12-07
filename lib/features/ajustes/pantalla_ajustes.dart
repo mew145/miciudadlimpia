@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../core/iconos.dart';
 
@@ -11,6 +10,7 @@ import '../../core/residuos.dart';
 import '../../core/tema/colores.dart';
 import '../../estado/ajustes.dart';
 import '../../servicios/notificaciones.dart';
+import '../comun/componentes.dart';
 
 class PantallaAjustes extends StatelessWidget {
   const PantallaAjustes({super.key});
@@ -59,7 +59,7 @@ class PantallaAjustes extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          onPressed: () => context.pop(),
+          onPressed: () => volverOIrAlMapa(context),
           tooltip: 'Volver',
           icon: const Icon(IconosRegular.caretLeft),
         ),
@@ -73,7 +73,7 @@ class PantallaAjustes extends StatelessWidget {
             children: [
               seccion('Apariencia', [
                 etiqueta('Tema'),
-                _Segmentos<ThemeMode>(
+                Segmentos<ThemeMode>(
                   valor: a.tema,
                   opciones: const {ThemeMode.system: 'Sistema', ThemeMode.light: 'Claro', ThemeMode.dark: 'Oscuro'},
                   cambiar: (v) => a.nuevoTema = v,
@@ -115,7 +115,7 @@ class PantallaAjustes extends StatelessWidget {
                   child: Text('${a.acento.nombre}, ${a.acento.descripcion}', style: textos.bodySmall),
                 ),
                 etiqueta('Tamaño del texto'),
-                _Segmentos<double>(
+                Segmentos<double>(
                   valor: a.escalaTexto,
                   opciones: {0.9: 'Pequeño', 1.0: 'Normal', 1.15: 'Grande'},
                   cambiar: (v) => a.nuevaEscalaTexto = v,
@@ -136,7 +136,7 @@ class PantallaAjustes extends StatelessWidget {
               ]),
               seccion('Mapa', [
                 etiqueta('Estilo del mapa'),
-                _Segmentos<EstiloMapa>(
+                Segmentos<EstiloMapa>(
                   valor: a.estiloMapa,
                   opciones: const {
                     EstiloMapa.automatico: 'Automático',
@@ -147,7 +147,7 @@ class PantallaAjustes extends StatelessWidget {
                   cambiar: (v) => a.nuevoEstiloMapa = v,
                 ),
                 etiqueta('Buscar puntos cercanos en'),
-                _Segmentos<int>(
+                Segmentos<int>(
                   valor: a.radioCercanos,
                   opciones: {for (final r in Ajustes.radios) r: formatoDistancia(r.toDouble())},
                   cambiar: (v) => a.nuevoRadioCercanos = v,
@@ -160,16 +160,16 @@ class PantallaAjustes extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 interruptor(
-                  'Mostrar contenedores al abrir',
+                  'Mostrar basureros al abrir',
                   'Contenedores de basura común',
-                  a.capaContenedores,
-                  (v) => a.nuevaCapaContenedores = v,
+                  a.capaBasureros,
+                  (v) => a.nuevaCapaBasureros = v,
                 ),
                 interruptor(
-                  'Mostrar rutas al abrir',
-                  'Recorridos del carro basurero',
-                  a.capaRutas,
-                  (v) => a.nuevaCapaRutas = v,
+                  'Mostrar rutas cercanas al abrir',
+                  'Recorridos del carro a menos de 200 m',
+                  a.capaRutasCerca,
+                  (v) => a.nuevaCapaRutasCerca = v,
                 ),
                 interruptor(
                   'Formato de 24 horas',
@@ -221,59 +221,6 @@ class PantallaAjustes extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Control segmentado propio, en el estilo de la guía.
-class _Segmentos<T> extends StatelessWidget {
-  const _Segmentos({required this.valor, required this.opciones, required this.cambiar});
-  final T valor;
-  final Map<T, String> opciones;
-  final ValueChanged<T> cambiar;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colores;
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: c.fondo, borderRadius: BorderRadius.circular(12)),
-      child: Row(
-        children: [
-          for (final e in opciones.entries)
-            Expanded(
-              child: Semantics(
-                selected: e.key == valor,
-                button: true,
-                child: GestureDetector(
-                  onTap: () => cambiar(e.key),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    height: 48,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: e.key == valor ? c.superficie : Colors.transparent,
-                      borderRadius: BorderRadius.circular(9),
-                      boxShadow: e.key == valor
-                          ? [BoxShadow(color: c.sombra, blurRadius: 3, offset: const Offset(0, 1))]
-                          : null,
-                    ),
-                    child: Text(
-                      e.value,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: e.key == valor ? c.texto : c.textoSuave,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
       ),
     );
   }

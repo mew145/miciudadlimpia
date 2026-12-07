@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import '../../core/iconos.dart';
 
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/geo.dart';
 import '../../core/horario.dart';
@@ -38,7 +37,13 @@ class _PantallaDetalleState extends State<PantallaDetalle> {
 
     if (punto == null) {
       return Scaffold(
-        appBar: AppBar(),
+        appBar: AppBar(
+          leading: IconButton(
+            onPressed: () => volverOIrAlMapa(context),
+            tooltip: 'Volver',
+            icon: const Icon(IconosRegular.caretLeft),
+          ),
+        ),
         body: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
@@ -119,12 +124,16 @@ class _BotonVolver extends StatelessWidget {
   Widget build(BuildContext context) {
     if (plano) {
       return IconButton(
-        onPressed: () => context.pop(),
+        onPressed: () => volverOIrAlMapa(context),
         tooltip: 'Volver al mapa',
         icon: const Icon(IconosRegular.caretLeft),
       );
     }
-    return BotonFlotante(icono: IconosRegular.caretLeft, etiqueta: 'Volver al mapa', alPresionar: () => context.pop());
+    return BotonFlotante(
+      icono: IconosRegular.caretLeft,
+      etiqueta: 'Volver al mapa',
+      alPresionar: () => volverOIrAlMapa(context),
+    );
   }
 }
 
@@ -134,15 +143,6 @@ class _Contenido extends StatelessWidget {
   final ScrollController? scroll;
   final bool conAsa;
 
-  Future<void> _comoLlegar(BuildContext context) async {
-    final destino = '${punto.ubicacion.latitude},${punto.ubicacion.longitude}';
-    final url = Uri.parse('https://www.google.com/maps/dir/?api=1&destination=$destino&travelmode=walking');
-    if (!await launchUrl(url, mode: LaunchMode.externalApplication) && context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('No hay una app de mapas para abrir la ruta.')));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final c = context.colores;
@@ -150,8 +150,9 @@ class _Contenido extends StatelessWidget {
     final estado = context.watch<MapaEstado>();
     final hora24 = context.watch<Ajustes>().hora24;
     final apertura = estadoApertura(punto.horario, DateTime.now());
-    final distancia = formatoDistancia(distanciaMetros(estado.referencia, punto.ubicacion));
-    final minutosAPie = (distanciaMetros(estado.referencia, punto.ubicacion) / 75).ceil();
+    // Distancia real desde el usuario (o el centro), no desde la zona buscada.
+    final distancia = formatoDistancia(distanciaMetros(estado.origenUsuario, punto.ubicacion));
+    final minutosAPie = (distanciaMetros(estado.origenUsuario, punto.ubicacion) / 75).ceil();
     final tipos = residuosVisibles(punto.tipos);
     final abierto = apertura.tipo != TipoApertura.cerrado;
 
@@ -210,7 +211,7 @@ class _Contenido extends StatelessWidget {
           children: [
             Expanded(
               child: FilledButton.icon(
-                onPressed: () => _comoLlegar(context),
+                onPressed: () => abrirComoLlegar(context, punto.ubicacion),
                 icon: Transform.flip(flipX: true, child: const Icon(IconosFill.navigationArrow, size: 20)),
                 label: const Text('Cómo llegar'),
               ),

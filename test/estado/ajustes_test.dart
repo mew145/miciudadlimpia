@@ -8,10 +8,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  test('por defecto el mapa abre solo con puntos de reciclaje', () async {
+  test('por defecto el mapa abre con basureros y rutas cercanas', () async {
     final a = Ajustes(await SharedPreferences.getInstance());
-    expect(a.capaRutas, isFalse);
-    expect(a.capaContenedores, isFalse);
+    expect(a.capaBasureros, isTrue);
+    expect(a.capaRutasCerca, isTrue);
+  });
+
+  test('el valor viejo "apagado" no se arrastra a las claves nuevas', () async {
+    SharedPreferences.setMockInitialValues({'ajuste_capaContenedores': false, 'ajuste_capaRutas': false});
+    final a = Ajustes(await SharedPreferences.getInstance());
+    a.aplicarMapa({'capaContenedores': false, 'capaRutas': false});
+    expect(a.capaBasureros, isTrue);
+    expect(a.capaRutasCerca, isTrue);
   });
 
   test('aMapa y aplicarMapa llevan los ajustes a otro dispositivo', () async {

@@ -106,4 +106,41 @@ void main() {
       expect(r.first.nombre, 'Punto Verde editado');
     });
   });
+
+  group('contenedoresCercanos', () {
+    Contenedor c(double lat) => Contenedor(ubicacion: LatLng(lat, -68.13));
+
+    test('devuelve los más cercanos en orden y con su índice', () {
+      final r = contenedoresCercanos([c(-16.5027), c(-16.5009), c(-16.5018)], origen); // ~300, ~100, ~200 m
+      expect(r.map((x) => x.indice), [1, 2, 0]);
+      expect(r[0].distancia, lessThan(r[1].distancia));
+      expect(r[1].distancia, lessThan(r[2].distancia));
+      expect(r[0].distancia, closeTo(100, 5));
+    });
+
+    test('respeta el límite', () {
+      final r = contenedoresCercanos([for (var i = 1; i <= 5; i++) c(-16.5 - i / 1000)], origen, limite: 2);
+      expect(r, hasLength(2));
+    });
+
+    test('lista vacía devuelve vacío', () {
+      expect(contenedoresCercanos(const [], origen), isEmpty);
+    });
+  });
+
+  group('zonaMasCercana', () {
+    final zonas = [
+      const Zona(nombre: 'Sopocachi', ubicacion: LatLng(-16.51, -68.13)),
+      const Zona(nombre: 'Miraflores', ubicacion: LatLng(-16.49, -68.12)),
+    ];
+
+    test('devuelve la zona de centro más próximo', () {
+      expect(zonaMasCercana(zonas, const LatLng(-16.508, -68.131))?.nombre, 'Sopocachi');
+      expect(zonaMasCercana(zonas, const LatLng(-16.491, -68.121))?.nombre, 'Miraflores');
+    });
+
+    test('sin zonas devuelve null', () {
+      expect(zonaMasCercana(const [], origen), isNull);
+    });
+  });
 }

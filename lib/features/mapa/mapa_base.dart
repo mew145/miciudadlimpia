@@ -22,6 +22,9 @@ class MapaBase extends StatefulWidget {
     required this.alTocarPunto,
     this.puntoSeleccionado,
     this.alTocarMapa,
+    this.alTocarBasurero,
+    this.alMoverMapa,
+    this.basureroResaltado,
     this.centroInicial,
     this.zoomInicial = 15,
   });
@@ -32,6 +35,15 @@ class MapaBase extends StatefulWidget {
   final LatLng? centroInicial;
   final double zoomInicial;
   final ValueChanged<LatLng>? alTocarMapa;
+
+  /// Centro del mapa cada vez que el usuario lo mueve con el dedo.
+  final ValueChanged<LatLng>? alMoverMapa;
+
+  /// Recibe la posición del basurero en los datos municipales.
+  final ValueChanged<int>? alTocarBasurero;
+
+  /// Basurero que se marca más grande (detalle de basurero).
+  final LatLng? basureroResaltado;
 
   @override
   State<MapaBase> createState() => _MapaBaseState();
@@ -48,7 +60,23 @@ class _MapaBaseState extends State<MapaBase> {
     if (!identical(contenedores, _contenedoresOrigen)) {
       _contenedoresOrigen = contenedores;
       _marcadoresBasura = [
-        for (final c in contenedores) Marker(point: c.ubicacion, width: 20, height: 20, child: const MarcadorBasura()),
+        for (final (i, c) in contenedores.indexed)
+          Marker(
+            point: c.ubicacion,
+            // 20 px de dibujo dentro de un área tocable más cómoda.
+            width: 32,
+            height: 32,
+            child: Semantics(
+              button: true,
+              label: 'Basurero de basura común${c.capacidad == null ? '' : ', ${c.capacidad}'}',
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                // Se lee del widget al tocar: la lista se arma una sola vez.
+                onTap: () => widget.alTocarBasurero?.call(i),
+                child: const Center(child: SizedBox(width: 20, height: 20, child: MarcadorBasura())),
+              ),
+            ),
+          ),
       ];
     }
     return _marcadoresBasura;
@@ -119,6 +147,9 @@ class _MapaBaseState extends State<MapaBase> {
           bounds: LatLngBounds(const LatLng(-16.75, -68.30), const LatLng(-16.25, -67.90)),
         ),
         onTap: widget.alTocarMapa == null ? null : (_, punto) => widget.alTocarMapa!(punto),
+        onPositionChanged: (camara, conGesto) {
+          if (conGesto) widget.alMoverMapa?.call(camara.center);
+        },
       ),
       children: [
         tiles,
@@ -132,7 +163,7 @@ class _MapaBaseState extends State<MapaBase> {
             ),
             simplificationTolerance: 0.6,
           ),
-        if (estado.capaContenedores && estado.municipales != null)
+        if (estado.capaBasureros && estado.municipales != null)
           MarkerClusterLayerWidget(
             options: MarkerClusterLayerOptions(
               maxClusterRadius: 90,
@@ -156,19 +187,23 @@ class _MapaBaseState extends State<MapaBase> {
           ),
         MarkerLayer(
           markers: [
+            if (widget.basureroResaltado != null)
+              Marker(point: widget.basureroResaltado!, width: 34, height: 34, child: const MarcadorBasura()),
+            // Con la capa de reciclaje apagada solo se ve el punto abierto.
             for (final p in estado.puntosVisibles)
-              Marker(
-                point: p.ubicacion,
-                width: MarcadorPunto.ancho,
-                height: MarcadorPunto.alto,
-                child: _MarcadorTocable(
-                  punto: p,
-                  activo: estado.filtro.acepta(p.tipos),
-                  seleccionado: identical(p, widget.puntoSeleccionado),
-                  animar: animar,
-                  alTocar: () => widget.alTocarPunto(p),
+              if (estado.capaReciclaje || identical(p, widget.puntoSeleccionado))
+                Marker(
+                  point: p.ubicacion,
+                  width: MarcadorPunto.ancho,
+                  height: MarcadorPunto.alto,
+                  child: _MarcadorTocable(
+                    punto: p,
+                    activo: estado.filtro.acepta(p.tipos),
+                    seleccionado: identical(p, widget.puntoSeleccionado),
+                    animar: animar,
+                    alTocar: () => widget.alTocarPunto(p),
+                  ),
                 ),
-              ),
             if (estado.ubicacion != null)
               Marker(point: estado.ubicacion!, width: 28, height: 28, child: const _PuntoUbicacion()),
           ],

@@ -25,7 +25,7 @@ class ListaRutasZona extends StatelessWidget {
           children: [
             Expanded(child: Text('Rutas por zona', style: textos.titleMedium)),
             TextButton(
-              onPressed: todas ? estado.ocultarRutas : estado.fijarTodasConNombre,
+              onPressed: todas ? estado.soltarTodasConNombre : estado.fijarTodasConNombre,
               child: Text(todas ? 'Ninguna' : 'Todas'),
             ),
           ],

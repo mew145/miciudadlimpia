@@ -2,6 +2,14 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'modelos.dart';
 
+/// Caché local de Firestore: el mapa funciona sin señal. En web, varias
+/// pestañas abiertas la comparten (con el modo de una sola pestaña, la segunda
+/// pierde la caché y deja un aviso en la consola).
+const ajustesFirestore = Settings(
+  persistenceEnabled: true,
+  webPersistentTabManager: WebPersistentMultipleTabManager(),
+);
+
 /// Documento de `puntos_reciclaje` -> modelo (GeoPoint y Timestamp a tipos de Dart).
 PuntoReciclaje puntoDesdeFirestore(String id, Map<String, dynamic> datos) {
   final m = Map<String, dynamic>.from(datos);

@@ -16,8 +16,8 @@ class _Destino {
 
 const _destinos = [
   _Destino('Mapa', IconosRegular.mapTrifold, IconosFill.mapTrifold),
-  _Destino('Rutas', IconosRegular.truck, IconosFill.truck),
-  _Destino('Qué reciclar', IconosRegular.recycle, IconosFill.recycle),
+  _Destino('Recolección', IconosRegular.truck, IconosFill.truck),
+  _Destino('Reciclaje', IconosRegular.recycle, IconosFill.recycle),
   _Destino('Cuenta', IconosRegular.userCircle, IconosFill.userCircle),
 ];
 
@@ -28,7 +28,7 @@ class EstructuraPrincipal extends StatelessWidget {
   final StatefulNavigationShell navegacion;
 
   void _ir(BuildContext context, int indice) {
-    // Al salir de Rutas, el mapa vuelve a mostrar todas las rutas por igual.
+    // Al salir de Recolección, el mapa vuelve a mostrar todas las rutas por igual.
     if (navegacion.currentIndex == 1 && indice != 1) context.read<MapaEstado>().resaltarRuta(null);
     navegacion.goBranch(indice, initialLocation: indice == navegacion.currentIndex);
   }

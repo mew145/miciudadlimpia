@@ -16,6 +16,37 @@ class RutaCercana {
   final double distancia;
 }
 
+class ContenedorCercano {
+  const ContenedorCercano(this.indice, this.contenedor, this.distancia);
+
+  /// Posición en `DatosMunicipales.contenedores`; es el id de /basurero/:id.
+  final int indice;
+  final Contenedor contenedor;
+  final double distancia;
+}
+
+/// Los [limite] basureros más cercanos a [origen], el más cercano primero.
+List<ContenedorCercano> contenedoresCercanos(List<Contenedor> contenedores, LatLng origen, {int limite = 3}) {
+  final todos = [
+    for (final (i, c) in contenedores.indexed) ContenedorCercano(i, c, distanciaMetros(origen, c.ubicacion)),
+  ]..sort((a, b) => a.distancia.compareTo(b.distancia));
+  return todos.take(limite).toList();
+}
+
+/// Zona cuyo centro queda más cerca de [p]; null si no hay zonas.
+Zona? zonaMasCercana(Iterable<Zona> zonas, LatLng p) {
+  Zona? mejor;
+  var minima = double.infinity;
+  for (final z in zonas) {
+    final d = distanciaMetros(p, z.ubicacion);
+    if (d < minima) {
+      minima = d;
+      mejor = z;
+    }
+  }
+  return mejor;
+}
+
 /// Puntos que aceptan [filtro] a menos de [radioMetros], el más cercano primero.
 List<PuntoCercano> puntosCercanos(
   Iterable<PuntoReciclaje> puntos,

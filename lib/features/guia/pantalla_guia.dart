@@ -21,18 +21,19 @@ FiltroResiduo? _filtroPara(TipoResiduo? t) => switch (t) {
 };
 
 void _verEnMapa(BuildContext context, FiltroResiduo filtro) {
-  context.read<MapaEstado>().elegirFiltro(filtro);
+  context.read<MapaEstado>().verReciclajeEnMapa(filtro);
   context.go('/');
 }
 
-class PantallaGuia extends StatefulWidget {
-  const PantallaGuia({super.key});
+/// Guía "Qué reciclar" (va dentro de la pestaña Reciclaje).
+class ContenidoGuia extends StatefulWidget {
+  const ContenidoGuia({super.key});
 
   @override
-  State<PantallaGuia> createState() => _PantallaGuiaState();
+  State<ContenidoGuia> createState() => _ContenidoGuiaState();
 }
 
-class _PantallaGuiaState extends State<PantallaGuia> {
+class _ContenidoGuiaState extends State<ContenidoGuia> {
   final _busqueda = TextEditingController();
 
   @override
@@ -57,82 +58,79 @@ class _PantallaGuiaState extends State<PantallaGuia> {
       ),
     );
 
-    return Scaffold(
-      appBar: AppBar(automaticallyImplyLeading: false, title: const Text('Qué reciclar')),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
-            children: [
-              // ¿Dónde va esto?
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(color: c.tinte, borderRadius: BorderRadius.circular(20)),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text('¿Dónde va esto?', style: textos.titleLarge),
-                    const SizedBox(height: 4),
-                    Text('Escribe un objeto y te decimos si se recicla y dónde llevarlo.', style: textos.bodyMedium),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _busqueda,
-                      onChanged: (_) => setState(() {}),
-                      textInputAction: TextInputAction.search,
-                      decoration: InputDecoration(
-                        hintText: 'Ej.: caja de leche, foco, pilas',
-                        prefixIcon: Icon(IconosRegular.magnifyingGlass, color: c.textoSuave),
-                        suffixIcon: _busqueda.text.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: 'Borrar',
-                                onPressed: () => setState(_busqueda.clear),
-                                icon: const Icon(IconosRegular.x),
-                              ),
-                      ),
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
+          children: [
+            // ¿Dónde va esto?
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(color: c.tinte, borderRadius: BorderRadius.circular(20)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('¿Dónde va esto?', style: textos.titleLarge),
+                  const SizedBox(height: 4),
+                  Text('Escribe un objeto y te decimos si se recicla y dónde llevarlo.', style: textos.bodyMedium),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _busqueda,
+                    onChanged: (_) => setState(() {}),
+                    textInputAction: TextInputAction.search,
+                    decoration: InputDecoration(
+                      hintText: 'Ej.: caja de leche, foco, pilas',
+                      prefixIcon: Icon(IconosRegular.magnifyingGlass, color: c.textoSuave),
+                      suffixIcon: _busqueda.text.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: 'Borrar',
+                              onPressed: () => setState(_busqueda.clear),
+                              icon: const Icon(IconosRegular.x),
+                            ),
                     ),
-                    const SizedBox(height: 10),
-                    _ResultadosObjetos(
-                      texto: _busqueda.text,
-                      alElegirSugerencia: (s) => setState(() => _busqueda.text = s),
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 10),
+                  _ResultadosObjetos(
+                    texto: _busqueda.text,
+                    alElegirSugerencia: (s) => setState(() => _busqueda.text = s),
+                  ),
+                ],
               ),
+            ),
 
-              titulo('Separa en casa en 3 pasos'),
-              const _Paso(
-                numero: 1,
-                titulo: 'Dos bolsas o cajas',
-                texto: 'Una para reciclables secos (plástico, papel, vidrio, latas) y otra para lo demás.',
-              ),
-              const _Paso(
-                numero: 2,
-                titulo: 'Limpio, seco y aplastado',
-                texto: 'Enjuaga los envases, deja secar el papel y aplasta botellas y cajas. Sucio no se recicla.',
-              ),
-              const _Paso(
-                numero: 3,
-                titulo: 'Llévalo a su lugar',
-                texto: 'Busca en el mapa la isla verde o el contenedor diferenciado más cercano. Electrónicos y pilas, al Punto Verde Central.',
-              ),
+            titulo('Separa en casa en 3 pasos'),
+            const _Paso(
+              numero: 1,
+              titulo: 'Dos bolsas o cajas',
+              texto: 'Una para reciclables secos (plástico, papel, vidrio, latas) y otra para lo demás.',
+            ),
+            const _Paso(
+              numero: 2,
+              titulo: 'Limpio, seco y aplastado',
+              texto: 'Enjuaga los envases, deja secar el papel y aplasta botellas y cajas. Sucio no se recicla.',
+            ),
+            const _Paso(
+              numero: 3,
+              titulo: 'Llévalo a su lugar',
+              texto: 'Busca en el mapa la isla verde o el contenedor diferenciado más cercano. Electrónicos y pilas, al Punto Verde Central.',
+            ),
 
-              titulo('Por material', detalle: 'Toca un material para ver qué va y qué no.'),
-              for (final consejo in _consejos) _TarjetaMaterial(consejo: consejo),
+            titulo('Por material', detalle: 'Toca un material para ver qué va y qué no.'),
+            for (final consejo in _consejos) _TarjetaMaterial(consejo: consejo),
 
-              titulo('Aprende más', detalle: 'Videos de la Alcaldía de La Paz y de organizaciones de reciclaje.'),
-              SizedBox(
-                height: 236,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: _videos.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 12),
-                  itemBuilder: (context, i) => _TarjetaVideo(video: _videos[i]),
-                ),
+            titulo('Aprende más', detalle: 'Videos de la Alcaldía de La Paz y de organizaciones de reciclaje.'),
+            SizedBox(
+              height: 236,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: _videos.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 12),
+                itemBuilder: (context, i) => _TarjetaVideo(video: _videos[i]),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

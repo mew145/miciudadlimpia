@@ -31,9 +31,11 @@ class Ajustes extends ChangeNotifier {
   bool reducirAnimaciones = false;
   EstiloMapa estiloMapa = EstiloMapa.automatico;
   int radioCercanos = 1000;
-  // El mapa abre limpio: solo puntos de reciclaje. El usuario elige el resto.
-  bool capaContenedores = false;
-  bool capaRutas = false;
+  // El mapa abre con lo principal: basureros y las rutas que pasan cerca.
+  // Claves nuevas (antes capaContenedores/capaRutas, apagadas por defecto)
+  // para que el valor viejo guardado no oculte lo principal.
+  bool capaBasureros = true;
+  bool capaRutasCerca = true;
   FiltroResiduo filtroInicial = FiltroResiduo.todo;
   bool hora24 = true;
   bool avisosGenerales = true;
@@ -52,8 +54,8 @@ class Ajustes extends ChangeNotifier {
     'reducirAnimaciones': reducirAnimaciones,
     'estiloMapa': estiloMapa.name,
     'radioCercanos': radioCercanos,
-    'capaContenedores': capaContenedores,
-    'capaRutas': capaRutas,
+    'capaBasureros': capaBasureros,
+    'capaRutasCerca': capaRutasCerca,
     'filtroInicial': filtroInicial.name,
     'hora24': hora24,
     'avisosGenerales': avisosGenerales,
@@ -75,8 +77,8 @@ class Ajustes extends ChangeNotifier {
     estiloMapa = enumDe(EstiloMapa.values, m['estiloMapa']) ?? estiloMapa;
     final radio = m['radioCercanos'];
     if (radio is num && radios.contains(radio.toInt())) radioCercanos = radio.toInt();
-    capaContenedores = boolDe(m['capaContenedores']) ?? capaContenedores;
-    capaRutas = boolDe(m['capaRutas']) ?? capaRutas;
+    capaBasureros = boolDe(m['capaBasureros']) ?? capaBasureros;
+    capaRutasCerca = boolDe(m['capaRutasCerca']) ?? capaRutasCerca;
     filtroInicial = enumDe(FiltroResiduo.values, m['filtroInicial']) ?? filtroInicial;
     hora24 = boolDe(m['hora24']) ?? hora24;
     avisosGenerales = boolDe(m['avisosGenerales']) ?? avisosGenerales;
@@ -124,8 +126,8 @@ class Ajustes extends ChangeNotifier {
   set nuevoReducirAnimaciones(bool v) => _cambiar(() => reducirAnimaciones = v);
   set nuevoEstiloMapa(EstiloMapa v) => _cambiar(() => estiloMapa = v);
   set nuevoRadioCercanos(int v) => _cambiar(() => radioCercanos = v);
-  set nuevaCapaContenedores(bool v) => _cambiar(() => capaContenedores = v);
-  set nuevaCapaRutas(bool v) => _cambiar(() => capaRutas = v);
+  set nuevaCapaBasureros(bool v) => _cambiar(() => capaBasureros = v);
+  set nuevaCapaRutasCerca(bool v) => _cambiar(() => capaRutasCerca = v);
   set nuevoFiltroInicial(FiltroResiduo v) => _cambiar(() => filtroInicial = v);
   set nuevaHora24(bool v) => _cambiar(() => hora24 = v);
   set nuevosAvisosGenerales(bool v) => _cambiar(() => avisosGenerales = v);

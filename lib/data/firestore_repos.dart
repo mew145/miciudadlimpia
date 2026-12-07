@@ -84,7 +84,8 @@ class PuntosFirestore implements PuntosRepositorio {
       datos['creadoEn'] = FieldValue.serverTimestamp();
       await _puntos.add(datos);
     } else {
-      await _puntos.doc(p.id).set(datos);
+      // merge: conserva los campos que el formulario no envía, como creadoEn.
+      await _puntos.doc(p.id).set(datos, SetOptions(merge: true));
     }
   }
 
@@ -179,12 +180,15 @@ class ReportesFirestore {
     required String descripcion,
     required LatLng ubicacion,
     PuntoReciclaje? punto,
+    int? idContenedor,
+    String? nombreLugar,
   }) => _reportes.add({
     'tipo': tipo.clave,
     'descripcion': descripcion.trim(),
     'ubicacion': GeoPoint(ubicacion.latitude, ubicacion.longitude),
     'idPunto': punto?.id,
-    'nombrePunto': punto?.nombre,
+    'nombrePunto': nombreLugar ?? punto?.nombre,
+    'idContenedor': idContenedor,
     'estado': 'abierto',
     'creadoPor': uid,
     'creadoEn': FieldValue.serverTimestamp(),

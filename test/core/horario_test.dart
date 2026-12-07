@@ -50,4 +50,43 @@ void main() {
   test('resumen agrupa días iguales', () {
     expect(resumenHorario(franjas), ['Lunes a viernes: 8:00 a 12:00 y 14:30 a 18:30', 'Sábado y domingo: cerrado']);
   });
+
+  group('errorFranjas', () {
+    test('dos tramos el mismo día sin cruzarse son válidos', () {
+      expect(errorFranjas(franjas), isNull);
+    });
+
+    test('un tramo sin días es inválido', () {
+      expect(errorFranjas(const [FranjaHorario(dias: [], abre: '08:00', cierra: '12:00')]), contains('días'));
+    });
+
+    test('cierre igual o anterior a la apertura es inválido', () {
+      expect(
+        errorFranjas(const [
+          FranjaHorario(dias: [1], abre: '12:00', cierra: '12:00'),
+        ]),
+        contains('cierre'),
+      );
+    });
+
+    test('tramos que se cruzan el mismo día son inválidos', () {
+      expect(
+        errorFranjas(const [
+          FranjaHorario(dias: [1, 2], abre: '08:00', cierra: '13:00'),
+          FranjaHorario(dias: [2, 3], abre: '12:00', cierra: '18:00'),
+        ]),
+        contains('cruzan'),
+      );
+    });
+
+    test('tramos que se cruzan en días distintos son válidos', () {
+      expect(
+        errorFranjas(const [
+          FranjaHorario(dias: [1], abre: '08:00', cierra: '13:00'),
+          FranjaHorario(dias: [6], abre: '12:00', cierra: '18:00'),
+        ]),
+        isNull,
+      );
+    });
+  });
 }

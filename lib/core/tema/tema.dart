@@ -12,6 +12,10 @@ ThemeData construirTema(ColoresApp c) {
     onPrimary: c.sobrePrimario,
     secondary: c.primario,
     onSecondary: c.sobrePrimario,
+    // Material 3 usa estos dos en chips seleccionados: sin ellos el texto
+    // queda casi del mismo color que el fondo del chip.
+    secondaryContainer: c.tinte,
+    onSecondaryContainer: c.texto,
     error: c.error,
     onError: c.oscuro ? Colors.black : Colors.white,
     surface: c.superficie,
@@ -99,6 +103,13 @@ ThemeData construirTema(ColoresApp c) {
       thumbColor: const WidgetStatePropertyAll(Colors.white),
       trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? c.primario : c.linea),
       trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+    ),
+    chipTheme: ChipThemeData(
+      labelStyle: textos.labelLarge?.copyWith(color: c.texto),
+      secondaryLabelStyle: textos.labelLarge?.copyWith(color: c.texto),
+      selectedColor: c.tinte,
+      backgroundColor: c.superficie,
+      side: BorderSide(color: c.linea),
     ),
     dividerTheme: DividerThemeData(color: c.linea, thickness: 1, space: 1),
     snackBarTheme: SnackBarThemeData(

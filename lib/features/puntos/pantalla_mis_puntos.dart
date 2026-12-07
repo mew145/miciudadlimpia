@@ -20,7 +20,7 @@ class PantallaMisPuntos extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          onPressed: () => context.pop(),
+          onPressed: () => volverOIrAlMapa(context),
           tooltip: 'Volver',
           icon: const Icon(IconosRegular.caretLeft),
         ),

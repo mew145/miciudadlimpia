@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
@@ -55,9 +54,10 @@ class _PantallaEditarPuntoState extends State<PantallaEditarPunto> {
   final Set<TipoResiduo> _tipos = {};
   LatLng? _ubicacion;
   bool _todoElDia = false;
-  final Set<int> _dias = {1, 2, 3, 4, 5};
-  TimeOfDay _abre = const TimeOfDay(hour: 8, minute: 0);
-  TimeOfDay _cierra = const TimeOfDay(hour: 18, minute: 0);
+
+  /// Tramos del horario (el Punto Verde Central, por ejemplo, abre en la
+  /// mañana y en la tarde). Se editan todos, así guardar no pierde ninguno.
+  List<_Tramo> _tramos = [_Tramo()];
   bool _cargando = false;
   bool _guardando = false;
   String? _error;
@@ -105,12 +105,9 @@ class _PantallaEditarPuntoState extends State<PantallaEditarPunto> {
       _ubicacion = p.ubicacion;
       _todoElDia = p.horario.isEmpty;
       if (p.horario.isNotEmpty) {
-        final f = p.horario.first;
-        _dias
-          ..clear()
-          ..addAll(f.dias);
-        _abre = _aHora(f.abre);
-        _cierra = _aHora(f.cierra);
+        _tramos = [
+          for (final f in p.horario) _Tramo(dias: {...f.dias}, abre: _aHora(f.abre), cierra: _aHora(f.cierra)),
+        ];
       }
     });
   }
@@ -155,8 +152,15 @@ class _PantallaEditarPuntoState extends State<PantallaEditarPunto> {
       setState(() => _error = 'Marca la ubicación tocando el mapa o usa tu ubicación.');
       return;
     }
-    if (!_todoElDia && (_dias.isEmpty || _deHora(_abre).compareTo(_deHora(_cierra)) >= 0)) {
-      setState(() => _error = 'Revisa el horario: elige los días y una hora de cierre posterior a la de apertura.');
+    final franjas = _todoElDia
+        ? const <FranjaHorario>[]
+        : [
+            for (final t in _tramos)
+              FranjaHorario(dias: t.dias.toList()..sort(), abre: _deHora(t.abre), cierra: _deHora(t.cierra)),
+          ];
+    final errorHorario = errorFranjas(franjas);
+    if (errorHorario != null) {
+      setState(() => _error = errorHorario);
       return;
     }
     final uid = context.read<SesionEstado>().uid!;
@@ -169,9 +173,7 @@ class _PantallaEditarPuntoState extends State<PantallaEditarPunto> {
       tipos: tipos,
       direccion: _direccion.text.trim().isEmpty ? null : _direccion.text.trim(),
       telefono: _telefono.text.trim().isEmpty ? null : _telefono.text.trim(),
-      horario: _todoElDia
-          ? const []
-          : [FranjaHorario(dias: _dias.toList()..sort(), abre: _deHora(_abre), cierra: _deHora(_cierra))],
+      horario: franjas,
       horarioTexto: _notasHorario.text.trim().isEmpty ? null : _notasHorario.text.trim(),
       fuente: _modoAdmin ? _original!.fuente : FuentePunto.usuario,
       estado: _modoAdmin ? _original!.estado : EstadoPunto.pendiente,
@@ -199,7 +201,7 @@ class _PantallaEditarPuntoState extends State<PantallaEditarPunto> {
           ),
         ),
       );
-      context.pop();
+      volverOIrAlMapa(context);
     } catch (_) {
       if (mounted) setState(() => _error = 'No se pudo guardar. Revisa tu conexión e intenta de nuevo.');
     } finally {
@@ -221,7 +223,11 @@ class _PantallaEditarPuntoState extends State<PantallaEditarPunto> {
 
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(onPressed: () => context.pop(), tooltip: 'Volver', icon: const Icon(IconosRegular.x)),
+        leading: IconButton(
+          onPressed: () => volverOIrAlMapa(context),
+          tooltip: 'Volver',
+          icon: const Icon(IconosRegular.x),
+        ),
         title: Text(_nuevo ? 'Registrar un punto' : 'Editar punto'),
       ),
       body: _cargando
@@ -315,51 +321,83 @@ class _PantallaEditarPuntoState extends State<PantallaEditarPunto> {
                         subtitle: Text('Por ejemplo, un contenedor en la calle', style: textos.bodySmall),
                       ),
                       if (!_todoElDia) ...[
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 6,
-                          children: [
-                            for (var d = 1; d <= 7; d++)
-                              FilterChip(
-                                label: Text(nombresDias[d - 1]),
-                                selected: _dias.contains(d),
-                                showCheckmark: false,
-                                selectedColor: c.tinte,
-                                onSelected: (s) => setState(() => s ? _dias.add(d) : _dias.remove(d)),
+                        for (final (i, tramo) in _tramos.indexed) ...[
+                          if (_tramos.length > 1)
+                            Row(
+                              children: [
+                                Expanded(child: Text('Tramo ${i + 1}', style: textos.labelLarge)),
+                                IconButton(
+                                  onPressed: () => setState(() => _tramos = [..._tramos]..removeAt(i)),
+                                  tooltip: 'Quitar tramo ${i + 1}',
+                                  icon: Icon(IconosRegular.trash, color: c.textoSuave),
+                                ),
+                              ],
+                            )
+                          else
+                            const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 6,
+                            children: [
+                              for (var d = 1; d <= 7; d++)
+                                FilterChip(
+                                  label: Text(nombresDias[d - 1]),
+                                  selected: tramo.dias.contains(d),
+                                  showCheckmark: false,
+                                  selectedColor: c.tinte,
+                                  onSelected: (s) => setState(() => s ? tramo.dias.add(d) : tramo.dias.remove(d)),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton(
+                                  onPressed: () async {
+                                    final t = await showTimePicker(
+                                      context: context,
+                                      initialTime: tramo.abre,
+                                      helpText: 'Hora de apertura',
+                                    );
+                                    if (t != null) setState(() => tramo.abre = t);
+                                  },
+                                  child: Text('Abre ${formatoHora(_deHora(tramo.abre))}'),
+                                ),
                               ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: OutlinedButton(
-                                onPressed: () async {
-                                  final t = await showTimePicker(
-                                    context: context,
-                                    initialTime: _abre,
-                                    helpText: 'Hora de apertura',
-                                  );
-                                  if (t != null) setState(() => _abre = t);
-                                },
-                                child: Text('Abre ${formatoHora(_deHora(_abre))}'),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: OutlinedButton(
+                                  onPressed: () async {
+                                    final t = await showTimePicker(
+                                      context: context,
+                                      initialTime: tramo.cierra,
+                                      helpText: 'Hora de cierre',
+                                    );
+                                    if (t != null) setState(() => tramo.cierra = t);
+                                  },
+                                  child: Text('Cierra ${formatoHora(_deHora(tramo.cierra))}'),
+                                ),
                               ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                        ],
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            onPressed: () => setState(
+                              () => _tramos = [
+                                ..._tramos,
+                                _Tramo(
+                                  dias: {..._tramos.last.dias},
+                                  abre: const TimeOfDay(hour: 14, minute: 30),
+                                  cierra: const TimeOfDay(hour: 18, minute: 30),
+                                ),
+                              ],
                             ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: OutlinedButton(
-                                onPressed: () async {
-                                  final t = await showTimePicker(
-                                    context: context,
-                                    initialTime: _cierra,
-                                    helpText: 'Hora de cierre',
-                                  );
-                                  if (t != null) setState(() => _cierra = t);
-                                },
-                                child: Text('Cierra ${formatoHora(_deHora(_cierra))}'),
-                              ),
-                            ),
-                          ],
+                            icon: const Icon(IconosRegular.plus, size: 20),
+                            label: const Text('Agregar otro tramo (por ejemplo, la tarde)'),
+                          ),
                         ),
                       ],
                       const SizedBox(height: 12),
@@ -432,4 +470,17 @@ class _PantallaEditarPuntoState extends State<PantallaEditarPunto> {
             ),
     );
   }
+}
+
+/// Un tramo del horario mientras se edita: días y horas de apertura y cierre.
+class _Tramo {
+  _Tramo({
+    Set<int>? dias,
+    this.abre = const TimeOfDay(hour: 8, minute: 0),
+    this.cierra = const TimeOfDay(hour: 18, minute: 0),
+  }) : dias = dias ?? {1, 2, 3, 4, 5};
+
+  final Set<int> dias;
+  TimeOfDay abre;
+  TimeOfDay cierra;
 }

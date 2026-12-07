@@ -4,6 +4,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../core/geo.dart';
 import '../../core/iconos.dart';
 
 import 'package:provider/provider.dart';
@@ -18,7 +19,7 @@ import '../comun/componentes.dart';
 import 'camara.dart';
 import 'mapa_base.dart';
 import 'menu_capas.dart';
-import 'panel_cercanos.dart';
+import 'panel_aqui_cerca.dart';
 
 class PantallaMapa extends StatefulWidget {
   const PantallaMapa({super.key});
@@ -32,6 +33,10 @@ class _PantallaMapaState extends State<PantallaMapa> with TickerProviderStateMix
   final _hoja = DraggableScrollableController();
   final _busqueda = TextEditingController();
   final _focoBusqueda = FocusNode();
+  final _scrollLateral = ScrollController();
+
+  /// Centro del mapa tras moverlo con el dedo (para "Buscar en esta zona").
+  final _centroMapa = ValueNotifier<LatLng?>(null);
   PuntoReciclaje? _seleccionado;
 
   @override
@@ -52,6 +57,8 @@ class _PantallaMapaState extends State<PantallaMapa> with TickerProviderStateMix
     _busqueda.dispose();
     _focoBusqueda.dispose();
     _hoja.dispose();
+    _scrollLateral.dispose();
+    _centroMapa.dispose();
     super.dispose();
   }
 
@@ -62,6 +69,9 @@ class _PantallaMapaState extends State<PantallaMapa> with TickerProviderStateMix
     final pos = await estado.ubicar();
     if (!mounted) return;
     if (pos != null) {
+      // "Usar mi ubicación" deja de lado la zona que se había elegido.
+      estado.olvidarLugar();
+      _centroMapa.value = null;
       await moverCamara(_mapa, this, pos, zoom: 16, animar: _animar);
       return;
     }
@@ -91,9 +101,26 @@ class _PantallaMapaState extends State<PantallaMapa> with TickerProviderStateMix
     });
   }
 
+  /// "Buscar en esta zona": lo cercano pasa al centro del mapa, con el nombre
+  /// de la zona más próxima si está a menos de 1 km.
+  void _buscarAqui(LatLng centro) {
+    final estado = context.read<MapaEstado>();
+    final zona = zonaMasCercana(estado.municipales?.zonas ?? const [], centro);
+    final nombre = zona != null && distanciaMetros(zona.ubicacion, centro) < 1000 ? zona.nombre : null;
+    estado.elegirLugar(centro, nombre: nombre);
+    _centroMapa.value = null;
+  }
+
+  void _abrirBasurero(int indice) => context.push('/basurero/$indice');
+
   Future<void> _irAResultado(ResultadoBusqueda r) async {
     _busqueda.clear();
     _focoBusqueda.unfocus();
+    // Al buscar una zona, "Aquí cerca" pasa a esa zona.
+    if (r.tipo == TipoResultado.zona) {
+      context.read<MapaEstado>().elegirLugar(r.ubicacion, nombre: r.titulo);
+      _centroMapa.value = null;
+    }
     await moverCamara(_mapa, this, r.ubicacion, zoom: r.tipo == TipoResultado.zona ? 16 : 17.5, animar: _animar);
     if (r.punto != null && mounted) _abrirPunto(r.punto!);
   }
@@ -108,11 +135,34 @@ class _PantallaMapaState extends State<PantallaMapa> with TickerProviderStateMix
     );
   }
 
-  Widget _mapaConBotones({required double margenInferior}) {
+  Widget _mapaConBotones({required double margenInferior, required double margenSuperior}) {
     return Stack(
       children: [
         Positioned.fill(
-          child: MapaBase(controlador: _mapa, alTocarPunto: _abrirPunto, puntoSeleccionado: _seleccionado),
+          child: MapaBase(
+            controlador: _mapa,
+            alTocarPunto: _abrirPunto,
+            alTocarBasurero: _abrirBasurero,
+            alMoverMapa: (centro) => _centroMapa.value = centro,
+            puntoSeleccionado: _seleccionado,
+          ),
+        ),
+        Positioned(
+          top: margenSuperior,
+          left: 0,
+          right: 0,
+          child: Center(
+            child: ListenableBuilder(
+              listenable: Listenable.merge([_centroMapa, context.read<MapaEstado>()]),
+              builder: (context, _) {
+                final centro = _centroMapa.value;
+                if (centro == null || !context.read<MapaEstado>().lejosDeReferencia(centro)) {
+                  return const SizedBox.shrink();
+                }
+                return _BotonBuscarAqui(alTocar: () => _buscarAqui(centro));
+              },
+            ),
+          ),
         ),
         Positioned(
           right: 16,
@@ -147,7 +197,12 @@ class _PantallaMapaState extends State<PantallaMapa> with TickerProviderStateMix
     final relleno = MediaQuery.paddingOf(context);
     return Stack(
       children: [
-        Positioned.fill(child: _mapaConBotones(margenInferior: MediaQuery.sizeOf(context).height * 0.36 + 16)),
+        Positioned.fill(
+          child: _mapaConBotones(
+            margenInferior: MediaQuery.sizeOf(context).height * 0.36 + 16,
+            margenSuperior: relleno.top + 142,
+          ),
+        ),
         Positioned(
           left: 16,
           right: 16,
@@ -156,7 +211,7 @@ class _PantallaMapaState extends State<PantallaMapa> with TickerProviderStateMix
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _BarraBusqueda(controlador: _busqueda, foco: _focoBusqueda, alElegir: _irAResultado),
-              if (!_focoBusqueda.hasFocus) ...[const SizedBox(height: 10), const _FilaFiltros()],
+              if (!_focoBusqueda.hasFocus) ...[const SizedBox(height: 10), const _FilaCapas()],
             ],
           ),
         ),
@@ -168,7 +223,13 @@ class _PantallaMapaState extends State<PantallaMapa> with TickerProviderStateMix
           snap: true,
           snapSizes: const [0.14, 0.36, 0.88],
           builder: (context, scroll) => _HojaInferior(
-            child: PanelCercanos(scroll: scroll, alElegir: _abrirPunto, conAsa: true),
+            child: PanelAquiCerca(
+              scroll: scroll,
+              alElegirPunto: _abrirPunto,
+              alElegirBasurero: _abrirBasurero,
+              alPedirUbicacion: _ubicar,
+              conAsa: true,
+            ),
           ),
         ),
       ],
@@ -198,16 +259,21 @@ class _PantallaMapaState extends State<PantallaMapa> with TickerProviderStateMix
                     plana: true,
                   ),
                 ),
-                const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: _FilaFiltros(envolver: true)),
+                const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: _FilaCapas(envolver: true)),
                 const SizedBox(height: 8),
                 Expanded(
-                  child: PanelCercanos(scroll: ScrollController(), alElegir: _abrirPunto),
+                  child: PanelAquiCerca(
+                    scroll: _scrollLateral,
+                    alElegirPunto: _abrirPunto,
+                    alElegirBasurero: _abrirBasurero,
+                    alPedirUbicacion: _ubicar,
+                  ),
                 ),
               ],
             ),
           ),
         ),
-        Expanded(child: _mapaConBotones(margenInferior: 24)),
+        Expanded(child: _mapaConBotones(margenInferior: 24, margenSuperior: 16)),
       ],
     );
   }
@@ -342,16 +408,46 @@ class _BarraBusqueda extends StatelessWidget {
   }
 }
 
-class _FilaFiltros extends StatelessWidget {
-  const _FilaFiltros({this.envolver = false});
+class _FilaCapas extends StatelessWidget {
+  const _FilaCapas({this.envolver = false});
   final bool envolver;
 
   @override
   Widget build(BuildContext context) {
     final estado = context.watch<MapaEstado>();
+    final c = context.colores;
     final chips = [
-      for (final f in FiltroResiduo.values)
-        _ChipFiltro(filtro: f, activo: estado.filtro == f, alElegir: () => estado.elegirFiltro(f), plano: envolver),
+      _ChipCapa(
+        icono: Icon(IconosFill.trash, size: 18, color: c.pizarra),
+        texto: 'Basureros',
+        activo: estado.capaBasureros,
+        alTocar: estado.alternarBasureros,
+        plano: envolver,
+      ),
+      _ChipCapa(
+        icono: Icon(IconosFill.truck, size: 18, color: c.turnoTarde),
+        texto: 'Rutas cerca',
+        activo: estado.capaRutasCerca,
+        alTocar: estado.alternarRutasCerca,
+        plano: envolver,
+      ),
+      _ChipCapa(
+        icono: Icon(IconosFill.recycle, size: 18, color: c.primarioTexto),
+        texto: 'Reciclaje',
+        activo: estado.capaReciclaje,
+        alTocar: estado.alternarReciclaje,
+        plano: envolver,
+      ),
+      // Material elegido desde la pestaña Reciclaje: se quita aquí.
+      if (estado.filtro != FiltroResiduo.todo)
+        _ChipCapa(
+          icono: IconoResiduo(estado.filtro.representante!, tamano: 22),
+          texto: estado.filtro.nombre,
+          etiqueta: 'Quitar filtro de ${estado.filtro.nombre.toLowerCase()}',
+          activo: true,
+          alTocar: () => estado.elegirFiltro(FiltroResiduo.todo),
+          plano: envolver,
+        ),
     ];
     if (envolver) return Wrap(spacing: 6, runSpacing: 6, children: chips);
     return SizedBox(
@@ -367,33 +463,44 @@ class _FilaFiltros extends StatelessWidget {
   }
 }
 
-class _ChipFiltro extends StatelessWidget {
-  const _ChipFiltro({required this.filtro, required this.activo, required this.alElegir, this.plano = false});
-  final FiltroResiduo filtro;
+/// Chip para encender o apagar una capa del mapa.
+class _ChipCapa extends StatelessWidget {
+  const _ChipCapa({
+    required this.icono,
+    required this.texto,
+    required this.activo,
+    required this.alTocar,
+    this.etiqueta,
+    this.plano = false,
+  });
+  final Widget icono;
+  final String texto;
+  final String? etiqueta;
   final bool activo;
-  final VoidCallback alElegir;
+  final VoidCallback alTocar;
   final bool plano;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colores;
-    final rep = filtro.representante;
     return Semantics(
-      selected: activo,
+      toggled: etiqueta == null ? activo : null,
       button: true,
+      label: etiqueta,
+      excludeSemantics: etiqueta != null,
       child: Material(
-        color: activo ? c.texto : c.superficie,
+        color: activo ? c.tinte : c.superficie,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
-          onTap: alElegir,
+          onTap: alTocar,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
             height: 48,
-            padding: EdgeInsets.only(left: rep == null ? 14 : 7, right: 14),
+            padding: const EdgeInsets.only(left: 10, right: 14),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: activo ? c.texto : c.linea),
+              border: Border.all(color: activo ? c.texto : c.linea, width: activo ? 1.5 : 1),
               boxShadow: plano
                   ? null
                   : [BoxShadow(color: c.sombra.withValues(alpha: 0.12), blurRadius: 8, offset: const Offset(0, 2))],
@@ -401,13 +508,57 @@ class _ChipFiltro extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (rep != null) ...[IconoResiduo(rep, tamano: 24), const SizedBox(width: 8)],
+                Opacity(opacity: activo ? 1 : 0.5, child: icono),
+                const SizedBox(width: 8),
                 Text(
-                  filtro.nombre,
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: activo ? c.fondo : c.texto),
+                  texto,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: activo ? c.texto : c.textoSuave,
+                    decoration: activo ? null : TextDecoration.lineThrough,
+                    decorationColor: c.textoSuave,
+                  ),
                 ),
+                // Chip que se quita al tocarlo (filtro de material).
+                if (etiqueta != null) ...[const SizedBox(width: 6), Icon(IconosRegular.x, size: 16, color: c.texto)],
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Aparece al mover el mapa lejos de lo que muestra "Aquí cerca".
+class _BotonBuscarAqui extends StatelessWidget {
+  const _BotonBuscarAqui({required this.alTocar});
+  final VoidCallback alTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colores;
+    return Material(
+      color: c.texto,
+      borderRadius: BorderRadius.circular(99),
+      elevation: 3,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(99),
+        onTap: alTocar,
+        child: Container(
+          height: 48,
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(IconosRegular.magnifyingGlass, size: 18, color: c.fondo),
+              const SizedBox(width: 8),
+              Text(
+                'Buscar en esta zona',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.fondo),
+              ),
+            ],
           ),
         ),
       ),

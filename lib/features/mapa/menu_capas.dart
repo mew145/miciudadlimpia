@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/geo.dart';
 import '../../core/iconos.dart';
 import '../../core/residuos.dart';
 import '../../core/tema/colores.dart';
@@ -81,44 +82,11 @@ class _MenuCapas extends StatelessWidget {
       children: [
         Text('Qué ver en el mapa', style: textos.titleLarge),
 
-        // Puntos de reciclaje
-        seccion('Puntos de reciclaje', 'Toca para mostrar u ocultar cada tipo.', null),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            chip(
-              activo: estado.categoriaVisible(CategoriaPunto.puntoVerde),
-              texto: 'Punto verde',
-              avatar: Icon(IconosFill.recycle, size: 18, color: c.primarioTexto),
-              alTocar: () => estado.alternarCategoria(CategoriaPunto.puntoVerde),
-            ),
-            chip(
-              activo: estado.categoriaVisible(CategoriaPunto.islaVerde),
-              texto: 'Islas verdes',
-              avatar: const PilaResiduos([TipoResiduo.plastico, TipoResiduo.papel], tamano: 18),
-              alTocar: () => estado.alternarCategoria(CategoriaPunto.islaVerde),
-            ),
-            chip(
-              activo: estado.categoriaVisible(CategoriaPunto.contenedorDiferenciado),
-              texto: 'Contenedores diferenciados',
-              avatar: const IconoResiduo(TipoResiduo.plastico, tamano: 18),
-              alTocar: () => estado.alternarCategoria(CategoriaPunto.contenedorDiferenciado),
-            ),
-            chip(
-              activo: estado.categoriaVisible(CategoriaPunto.centroAcopio),
-              texto: 'Centros de acopio y otros',
-              avatar: Icon(IconosRegular.mapPin, size: 18, color: c.texto),
-              alTocar: () => estado.alternarCategoria(CategoriaPunto.centroAcopio),
-            ),
-          ],
-        ),
-
         // Basureros
         seccion(
           'Basureros de basura común',
           '${estado.municipales?.contenedores.length ?? 0} contenedores municipales. No son para reciclar.',
-          Switch(value: estado.capaContenedores, onChanged: (_) => estado.alternarContenedores()),
+          Switch(value: estado.capaBasureros, onChanged: (_) => estado.alternarBasureros()),
         ),
 
         // Rutas
@@ -126,10 +94,21 @@ class _MenuCapas extends StatelessWidget {
           'Rutas del carro basurero',
           estado.capaRutas
               ? '${estado.rutasVisibles.length} de $todasRutas rutas visibles.'
-              : 'Elige un turno para ver sus rutas.',
+              : 'Enciende las que pasan cerca o elige un turno.',
           estado.capaRutas ? TextButton(onPressed: estado.ocultarRutas, child: const Text('Ocultar todas')) : null,
         ),
-        Text('Turno', style: textos.labelMedium),
+        Wrap(
+          children: [
+            chip(
+              activo: estado.capaRutasCerca,
+              texto: 'Las que pasan a menos de ${formatoDistancia(MapaEstado.radioRutasCerca)}',
+              avatar: Icon(IconosFill.truck, size: 18, color: c.texto),
+              alTocar: estado.alternarRutasCerca,
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Text('Turno completo', style: textos.labelMedium),
         const SizedBox(height: 6),
         Wrap(
           spacing: 8,
@@ -168,6 +147,43 @@ class _MenuCapas extends StatelessWidget {
         const SizedBox(height: 16),
         const ListaRutasZona(),
         const Divider(height: 40),
+        // Puntos de reciclaje
+        seccion(
+          'Puntos de reciclaje',
+          'Toca para mostrar u ocultar cada tipo.',
+          Switch(value: estado.capaReciclaje, onChanged: (_) => estado.alternarReciclaje()),
+        ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            chip(
+              activo: estado.categoriaVisible(CategoriaPunto.puntoVerde),
+              texto: 'Punto verde',
+              avatar: Icon(IconosFill.recycle, size: 18, color: c.primarioTexto),
+              alTocar: () => estado.alternarCategoria(CategoriaPunto.puntoVerde),
+            ),
+            chip(
+              activo: estado.categoriaVisible(CategoriaPunto.islaVerde),
+              texto: 'Islas verdes',
+              avatar: const PilaResiduos([TipoResiduo.plastico, TipoResiduo.papel], tamano: 18),
+              alTocar: () => estado.alternarCategoria(CategoriaPunto.islaVerde),
+            ),
+            chip(
+              activo: estado.categoriaVisible(CategoriaPunto.contenedorDiferenciado),
+              texto: 'Contenedores diferenciados',
+              avatar: const IconoResiduo(TipoResiduo.plastico, tamano: 18),
+              alTocar: () => estado.alternarCategoria(CategoriaPunto.contenedorDiferenciado),
+            ),
+            chip(
+              activo: estado.categoriaVisible(CategoriaPunto.centroAcopio),
+              texto: 'Centros de acopio y otros',
+              avatar: Icon(IconosRegular.mapPin, size: 18, color: c.texto),
+              alTocar: () => estado.alternarCategoria(CategoriaPunto.centroAcopio),
+            ),
+          ],
+        ),
+        const Divider(height: 40),
         Text('Qué significa cada marcador', style: textos.titleMedium),
         const SizedBox(height: 4),
         _Leyenda(c: c, textos: textos),
@@ -205,6 +221,28 @@ class _Leyenda extends StatelessWidget {
     return Column(
       children: [
         fila(
+          const SizedBox(width: 22, height: 22, child: MarcadorBasura()),
+          'Basurero de basura común',
+          'Tócalo para ver su capacidad, cómo llegar y qué carro pasa. No es para reciclar.',
+        ),
+        fila(
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final color in [c.turnoManana, c.turnoTarde, c.turnoNoche]) ...[
+                Container(
+                  width: 14,
+                  height: 5,
+                  decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)),
+                ),
+                const SizedBox(width: 3),
+              ],
+            ],
+          ),
+          'Rutas del carro',
+          'Ámbar en la mañana, naranja en la tarde e índigo en la noche.',
+        ),
+        fila(
           Container(
             width: 34,
             height: 34,
@@ -239,24 +277,6 @@ class _Leyenda extends StatelessWidget {
           ),
           'Contenedor diferenciado',
           'Solo recibe los materiales que muestra.',
-        ),
-        fila(const SizedBox(width: 22, height: 22, child: MarcadorBasura()), 'Basura común', 'No es para reciclar.'),
-        fila(
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final color in [c.turnoManana, c.turnoTarde, c.turnoNoche]) ...[
-                Container(
-                  width: 14,
-                  height: 5,
-                  decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)),
-                ),
-                const SizedBox(width: 3),
-              ],
-            ],
-          ),
-          'Rutas del carro',
-          'Ámbar en la mañana, naranja en la tarde e índigo en la noche.',
         ),
       ],
     );

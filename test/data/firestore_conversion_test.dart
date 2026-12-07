@@ -54,4 +54,9 @@ void main() {
       expect(mensajeErrorAuth('algo-raro'), 'No se pudo completar. Intenta de nuevo en un momento.');
     });
   });
+
+  test('la caché de Firestore funciona con varias pestañas abiertas (web)', () {
+    expect(ajustesFirestore.persistenceEnabled, isTrue);
+    expect(ajustesFirestore.webPersistentTabManager, isA<WebPersistentMultipleTabManager>());
+  });
 }
