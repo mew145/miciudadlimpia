@@ -62,3 +62,38 @@ Rama de trabajo: `desarrollo`. Maqueta aprobada: https://claude.ai/artifact/8ye2
 - Ruling: la clave de firma vive fuera del repositorio — si se pierde no se pueden publicar actualizaciones con la misma firma — costo si está mal: hay que respaldarla a mano.
 - Accesibilidad: test/accesibilidad_test.dart (toques de 48 px, etiquetas, contraste WCAG AA) en Qué reciclar, Ajustes y Cerca de ti, claro y oscuro.
 - Avisos web activos con clave VAPID (lib/core/config.dart). Web republicada.
+
+## Correcciones tras revisión de código (7 dic)
+- Editar punto ahora maneja varios tramos de horario (agregar/quitar). Antes solo cargaba el primero: el admin que editaba el Punto Verde Central borraba el horario de la tarde. Validación `errorFranjas` en core/horario.dart con 5 pruebas (días vacíos, cierre antes de apertura, tramos que se cruzan).
+- Un usuario que edita su punto ya no pierde `creadoEn` (set con merge).
+- Escritorio: el ScrollController de la barra lateral se crea una vez y se libera.
+
+## Fase 8 — Basura primero (7 dic)
+Diseño: docs/superpowers/specs/2026-12-07-basura-primero-design.md. Plan: docs/superpowers/plans/2026-12-07-basura-primero.md.
+- Objetivo corregido por el usuario: lo principal son basureros y rutas del carro; el reciclaje es un complemento.
+- Pestañas: Mapa, Recolección (antes Rutas), Reciclaje (puntos con filtro por material + guía), Cuenta. Rutas /recoleccion y /reciclaje.
+- Mapa: chips de capas (Basureros, Rutas cerca, Reciclaje) en vez de materiales; el material elegido en Reciclaje aparece como chip que se quita. Hoja "Aquí cerca": basurero más cercano (Cómo llegar, Reportar, 2 más), "El carro pasa por aquí" (rutas a 200 m o menos, solo turno), punto de reciclaje cercano.
+- Detalle de basurero (/basurero/:id, id = posición en contenedores.json): capacidad, zona, distancia, Cómo llegar, Reportar lleno o dañado, rutas cercanas. Marcadores de basurero tocables.
+- Reportes de basurero guardan idContenedor y nombrePunto "Basurero 3,2 m³, zona".
+- Ajustes: claves nuevas capaBasureros/capaRutasCerca, encendidas por defecto.
+- Corrección: chips seleccionados ilegibles (secondaryContainer/onSecondaryContainer en el tema); prueba de contraste del menú de capas.
+- Ruling: no se muestran horas del carro — la web no tiene información vigente (lo único con horas es Urgente.bo de 2017) — costo si está mal: el usuario no ve un horario aproximado.
+- Ruling: al abrir solo se dibujan las rutas a 200 m o menos — no saturar (fase 6) — costo si está mal: hay que encender turnos en el menú para ver más.
+- Ruling: sin commits durante esta fase (pedido del usuario por el plazo).
+- 106 pruebas, analyze limpio. Revisión visual por capturas renderizadas con las fuentes reales; falta revisión en Chrome por el usuario.
+- "Aquí cerca" sigue al lugar: buscar una zona la elige; al mover el mapa más de 300 m aparece "Buscar en esta zona" (toma el nombre de la zona más próxima si está a menos de 1 km); "Usar mi ubicación" vuelve al usuario. Los detalles siguen midiendo la distancia desde el usuario (o el centro), no desde la zona elegida.
+- Sin ubicación, la hoja muestra "Activa tu ubicación para ver el basurero más cercano a ti" con el botón "Usar mi ubicación".
+- 116 pruebas, analyze limpio.
+
+## Fase 9 — Pulido para el tribunal (P0, 7 dic)
+- Página propia "Esta página no existe" (antes salía la de depuración de go_router en inglés con "GoException").
+- Direcciones limpias en web (usePathUrlStrategy): /recoleccion, /basurero/12. Los enlaces viejos /rutas y /guia redirigen a /recoleccion y /reciclaje.
+- Volver sin historial (enlace directo): volverOIrAlMapa() va al mapa en vez de fallar; las pantallas de "no existe" tienen botón de volver.
+- Textos de Flutter en español (flutter_localizations): selector de hora, copiar/pegar, ayudas.
+- Pantalla de carga en web/index.html (claro/oscuro, sin animación si se pide menos movimiento), con aviso a los 30 s o si falla la descarga; se quita con el evento flutter-first-frame.
+- Corrección de despliegue: los .json se sirven con Cache-Control no-cache (una subida incompleta dejó HTML guardado como JSON en navegadores).
+- Ruling: antes de cada despliegue se verifica que build/web tenga los 52 archivos — una compilación dejó 24 y la web quedó en blanco — costo si está mal: otra subida rota.
+- 120 pruebas, analyze limpio. Verificado en local con firebase serve y Chrome sin ventana.
+- Reglas endurecidas: cada colección acepta solo los campos que escribe la app, con límites de largo, materiales de una lista cerrada, horario de hasta 14 tramos y fechas que deben ser la hora del servidor; el usuario no puede firmar como revisor ni ponerse motivo de rechazo; el perfil valida nombre, tipo y preferencias (hasta 20 claves). 34 pruebas en el emulador (11 nuevas: forma de datos de la app que debe pasar y datos indebidos que deben fallar).
+- Varias pestañas: con la caché de una sola pestaña, la segunda caía a memoria con un aviso en la consola (reproducido con dos pestañas reales vía DevTools Protocol). Ahora WebPersistentMultipleTabManager (ajustesFirestore) y prueba que lo protege.
+- README reescrito para el tribunal: qué resuelve, arquitectura, decisiones, seguridad, pruebas, cómo ejecutar y limitaciones.
