@@ -27,15 +27,46 @@ service cloud.firestore {
       return valor is string && valor.size() >= minimo && valor.size() <= maximo;
     }
 
+    // Campo opcional: ausente, null o texto de hasta [maximo] caracteres.
+    function textoOpcional(d, campo, maximo) {
+      return !(campo in d) || d[campo] == null || textoValido(d[campo], 0, maximo);
+    }
+
+    // Fecha opcional: si viene, es la hora del servidor (serverTimestamp).
+    function horaDelServidor(d, campo) {
+      return !(campo in d) || d[campo] == request.time;
+    }
+
+    // Campos que escribe la app en un punto (lib/data/firestore_repos.dart).
+    function camposPunto() {
+      return ['nombre', 'nombreBusqueda', 'categoria', 'ubicacion', 'tiposResiduo', 'direccion',
+        'horario', 'horarioTexto', 'materialesVerificados', 'zona', 'macrodistrito', 'telefono',
+        'fuente', 'estado', 'motivoRechazo', 'creadoPor', 'creadoEn', 'actualizadoEn', 'revisadoPor'];
+    }
+
     function puntoValido(d) {
-      return textoValido(d.nombre, 3, 80)
+      return d.keys().hasOnly(camposPunto())
+        && textoValido(d.nombre, 3, 80)
         && d.ubicacion is latlng
         && d.tiposResiduo is list
         && d.tiposResiduo.size() >= 1
         && d.tiposResiduo.size() <= 10
+        && d.tiposResiduo.hasOnly(['plastico', 'papel', 'carton', 'vidrio', 'metal', 'electronico',
+          'organico', 'aceite', 'pilas', 'otros'])
         && d.categoria in ['punto_verde', 'isla_verde', 'contenedor_diferenciado', 'centro_acopio', 'otro']
-        && (!('direccion' in d) || d.direccion == null || textoValido(d.direccion, 0, 160))
-        && (!('horarioTexto' in d) || d.horarioTexto == null || textoValido(d.horarioTexto, 0, 200));
+        && (!('horario' in d) || (d.horario is list && d.horario.size() <= 14))
+        && (!('materialesVerificados' in d) || d.materialesVerificados is bool)
+        && textoOpcional(d, 'nombreBusqueda', 80)
+        && textoOpcional(d, 'direccion', 160)
+        && textoOpcional(d, 'horarioTexto', 200)
+        && textoOpcional(d, 'zona', 80)
+        && textoOpcional(d, 'macrodistrito', 80)
+        && textoOpcional(d, 'telefono', 30);
+    }
+
+    // Lo que solo el administrador decide: el usuario lo deja vacío.
+    function sinDecisionDeAdmin(d) {
+      return (!('motivoRechazo' in d) || d.motivoRechazo == null);
     }
 
     match /usuarios/{id} {
@@ -46,11 +77,17 @@ service cloud.firestore {
         && request.resource.data.rol == 'usuario'
         && request.resource.data.tipo in ['ciudadano', 'institucion']
         && textoValido(request.resource.data.nombre, 2, 80)
-        && request.resource.data.keys().hasOnly(['nombre', 'correo', 'tipo', 'rol', 'preferencias', 'creadoEn']);
+        && request.resource.data.keys().hasOnly(['nombre', 'correo', 'tipo', 'rol', 'preferencias', 'creadoEn'])
+        && horaDelServidor(request.resource.data, 'creadoEn');
 
       // El dueño cambia su nombre, tipo o preferencias, nunca su rol.
       allow update: if conSesion() && uid() == id
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['rol', 'correo', 'creadoEn']);
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['rol', 'correo', 'creadoEn'])
+        && request.resource.data.keys().hasOnly(['nombre', 'correo', 'tipo', 'rol', 'preferencias', 'creadoEn'])
+        && textoValido(request.resource.data.nombre, 2, 80)
+        && request.resource.data.tipo in ['ciudadano', 'institucion']
+        && (!('preferencias' in request.resource.data)
+          || (request.resource.data.preferencias is map && request.resource.data.preferencias.size() <= 20));
 
       // Eliminar cuenta: el dueño borra su perfil.
       allow delete: if conSesion() && uid() == id;
@@ -65,7 +102,11 @@ service cloud.firestore {
           && request.resource.data.creadoPor == uid()
           && request.resource.data.estado == 'pendiente'
           && request.resource.data.fuente == 'usuario'
-          && puntoValido(request.resource.data));
+          && puntoValido(request.resource.data)
+          && !('revisadoPor' in request.resource.data)
+          && sinDecisionDeAdmin(request.resource.data)
+          && horaDelServidor(request.resource.data, 'creadoEn')
+          && horaDelServidor(request.resource.data, 'actualizadoEn'));
 
       // El autor edita su punto y vuelve a revisión; el admin puede todo.
       allow update: if esAdmin()
@@ -74,7 +115,11 @@ service cloud.firestore {
           && request.resource.data.creadoPor == uid()
           && request.resource.data.estado == 'pendiente'
           && request.resource.data.fuente == 'usuario'
-          && puntoValido(request.resource.data));
+          && puntoValido(request.resource.data)
+          && sinDecisionDeAdmin(request.resource.data)
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['revisadoPor', 'creadoEn'])
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['actualizadoEn'])
+            || request.resource.data.actualizadoEn == request.time));
 
       allow delete: if esAdmin() || (conSesion() && resource.data.creadoPor == uid());
     }
@@ -85,7 +130,14 @@ service cloud.firestore {
         && request.resource.data.estado == 'abierto'
         && request.resource.data.tipo in ['contenedor_lleno', 'contenedor_danado', 'punto_cerrado', 'otro']
         && textoValido(request.resource.data.descripcion, 0, 500)
-        && request.resource.data.ubicacion is latlng;
+        && request.resource.data.ubicacion is latlng
+        && request.resource.data.keys().hasOnly(['tipo', 'descripcion', 'ubicacion', 'idPunto', 'nombrePunto',
+          'idContenedor', 'estado', 'creadoPor', 'creadoEn'])
+        && textoOpcional(request.resource.data, 'idPunto', 100)
+        && textoOpcional(request.resource.data, 'nombrePunto', 120)
+        && (!('idContenedor' in request.resource.data) || request.resource.data.idContenedor == null
+          || (request.resource.data.idContenedor is int && request.resource.data.idContenedor >= 0))
+        && horaDelServidor(request.resource.data, 'creadoEn');
 
       allow read: if esAdmin() || (conSesion() && resource.data.creadoPor == uid());
 
