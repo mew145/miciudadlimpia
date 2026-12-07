@@ -29,8 +29,12 @@
     "rewrites": [{ "source": "**", "destination": "/index.html" }],
     "headers": [
       {
-        "source": "**/*.@(js|wasm|ttf|otf|json|png)",
+        "source": "**/*.@(js|wasm|ttf|otf|png)",
         "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600" }]
+      },
+      {
+        "source": "**/*.json",
+        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       }
     ]
   },

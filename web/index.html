@@ -1,24 +1,14 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
-  -->
+  <!-- Flutter reemplaza este valor con --base-href al compilar. -->
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="Mi Ciudad Limpia: puntos de reciclaje, contenedores y rutas de recolección de La Paz">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Mi Ciudad Limpia: basureros, rutas del carro recolector y puntos de reciclaje de La Paz, con datos del GAMLP.">
+  <meta name="theme-color" content="#1D5A43">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -26,21 +16,83 @@
   <meta name="apple-mobile-web-app-title" content="Mi Ciudad Limpia">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
-  <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
-
   <title>Mi Ciudad Limpia</title>
   <link rel="manifest" href="manifest.json">
+
+  <style>
+    /* Pantalla de carga: se ve mientras baja la app (varios MB) y se quita
+       con el primer cuadro de Flutter. Colores de la guía (claro y oscuro). */
+    #carga {
+      position: fixed; inset: 0; z-index: 10;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+      background: #F3F5F3; color: #18211D;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; text-align: center; padding: 24px;
+      transition: opacity .25s ease;
+    }
+    #carga img { width: 88px; height: 88px; border-radius: 24px; }
+    #carga h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.2px; }
+    #carga p { margin: 0; font-size: 15px; color: #4E5A54; max-width: 340px; line-height: 1.45; }
+    #carga .barra { width: 160px; height: 4px; border-radius: 4px; background: #D6DDD8; overflow: hidden; }
+    #carga .barra::after {
+      content: ""; display: block; width: 40%; height: 100%; border-radius: 4px; background: #1D5A43;
+      animation: avance 1.1s ease-in-out infinite;
+    }
+    #carga button {
+      font: inherit; font-weight: 700; font-size: 15px; padding: 12px 22px; min-height: 48px;
+      border: 0; border-radius: 14px; background: #1D5A43; color: #fff; cursor: pointer;
+    }
+    #carga [hidden] { display: none; }
+    @keyframes avance { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+    @media (prefers-color-scheme: dark) {
+      #carga { background: #0F1512; color: #E7EDE9; }
+      #carga p { color: #A9B6AF; }
+      #carga .barra { background: #33413B; }
+      #carga .barra::after, #carga button { background: #7FCFA6; color: #0F1512; }
+    }
+    @media (prefers-reduced-motion: reduce) { #carga .barra::after { animation: none; width: 100%; } }
+  </style>
 </head>
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
+  <div id="carga" role="status" aria-live="polite">
+    <img src="icons/Icon-192.png" alt="">
+    <h1>Mi Ciudad Limpia</h1>
+    <p id="carga-texto">Cargando el mapa de basureros y rutas…</p>
+    <div class="barra" id="carga-barra" aria-hidden="true"></div>
+    <button id="carga-reintentar" type="button" hidden onclick="location.reload()">Volver a cargar</button>
+  </div>
+  <noscript>
+    <p style="font-family: sans-serif; padding: 24px;">Mi Ciudad Limpia necesita JavaScript activado en el navegador.</p>
+  </noscript>
 
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
+  <script>
+    (function () {
+      var carga = document.getElementById('carga');
+      var listo = false;
+      function avisar(texto) {
+        if (listo) return;
+        document.getElementById('carga-texto').textContent = texto;
+        document.getElementById('carga-barra').hidden = true;
+        document.getElementById('carga-reintentar').hidden = false;
+      }
+      // Flutter avisa cuando dibujó el primer cuadro: se quita la pantalla de carga.
+      window.addEventListener('flutter-first-frame', function () {
+        listo = true;
+        carga.style.opacity = '0';
+        setTimeout(function () { carga.remove(); }, 300);
+      });
+      // Conexión muy lenta o sin internet: se explica en vez de quedar en blanco.
+      setTimeout(function () {
+        avisar('La carga está tardando más de lo normal. Revisa tu conexión a internet y vuelve a cargar la página.');
+      }, 30000);
+      window.addEventListener('error', function (e) {
+        // Solo errores al bajar los archivos de la app (scripts), antes del primer cuadro.
+        if (e.target && e.target.tagName === 'SCRIPT') {
+          avisar('No se pudo descargar la app. Revisa tu conexión y vuelve a cargar la página.');
+        }
+      }, true);
+    })();
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
